@@ -36,6 +36,10 @@ npm run getShowVote
 The existing local configuration is in `runner/config.json` (ignored by Git).
 See [runner/README.md](runner/README.md) for all available actions.
 
+Upstream **Swagger UI** for the DV Live web show engine is on the internal hosts at `/api/doc`
+(for example [DEV](https://int-dev-webshow-engine.dv-live.com/api/doc)); **company VPN required**.
+Full list and offline `openapi.json` notes: [runner/dvlive-api.md](runner/dvlive-api.md).
+
 ## Edge Function
 
 Endpoint: `https://<project-ref>.supabase.co/functions/v1/dvlive`.

@@ -5,6 +5,11 @@
         "description": "API du moteur de shows DV Live (votes, participants, ...).",
         "version": "1.0.0"
     },
+    "servers": [
+        {
+            "url": "int-dev-webshow-engine.dv-live.com"
+        }
+    ],
     "paths": {
         "/show-vote-choice/{uuid}": {
             "get": {
@@ -38,7 +43,7 @@
                         }
                     },
                     "401": {
-                        "description": "Missing or invalid X-Internal-Auth token",
+                        "description": "Missing or invalid bearer token",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -66,7 +71,7 @@
                 },
                 "security": [
                     {
-                        "internalAuth": []
+                        "bearerAuth": []
                     }
                 ]
             }
@@ -76,7 +81,7 @@
                 "tags": [
                     "Show Vote"
                 ],
-                "summary": "description",
+                "summary": "Get a show vote",
                 "operationId": "get_show_vote",
                 "parameters": [
                     {
@@ -103,7 +108,7 @@
                         }
                     },
                     "401": {
-                        "description": "Missing or invalid X-Internal-Auth token",
+                        "description": "Missing or invalid bearer token",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -131,7 +136,7 @@
                 },
                 "security": [
                     {
-                        "internalAuth": []
+                        "bearerAuth": []
                     }
                 ]
             }
@@ -188,7 +193,7 @@
                         }
                     },
                     "401": {
-                        "description": "Missing or invalid X-Internal-Auth token",
+                        "description": "Missing or invalid bearer token",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -246,12 +251,12 @@
                 },
                 "security": [
                     {
-                        "internalAuth": []
+                        "bearerAuth": []
                     }
                 ]
             }
         },
-        "/show-vote/{uuid}/voter/{userRef}": {
+        "/show-vote/{uuid}/voter/{uniqRef}": {
             "get": {
                 "tags": [
                     "Voter"
@@ -270,7 +275,7 @@
                         }
                     },
                     {
-                        "name": "userRef",
+                        "name": "uniqRef",
                         "in": "path",
                         "description": "Voter uniqRef",
                         "required": true,
@@ -291,7 +296,7 @@
                         }
                     },
                     "401": {
-                        "description": "Missing or invalid X-Internal-Auth token",
+                        "description": "Missing or invalid bearer token",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -339,12 +344,12 @@
                 },
                 "security": [
                     {
-                        "internalAuth": []
+                        "bearerAuth": []
                     }
                 ]
             }
         },
-        "/show-vote/{uuidSV}/voter/{uniqRef}/add-vote": {
+        "/show-vote/{uuid}/voter/{uniqRef}/add-vote": {
             "post": {
                 "tags": [
                     "Voter"
@@ -353,7 +358,7 @@
                 "operationId": "post_show_vote_add_vote",
                 "parameters": [
                     {
-                        "name": "uuidSV",
+                        "name": "uuid",
                         "in": "path",
                         "description": "Show vote uuid",
                         "required": true,
@@ -414,6 +419,21 @@
                                         "message": {
                                             "type": "string",
                                             "example": "Additional votes recorded."
+                                        },
+                                        "nbPointRemainingDay": {
+                                            "description": "Points still available on the day limit of this vote type. Present only when a day limit exists.",
+                                            "type": "integer",
+                                            "example": 4
+                                        },
+                                        "nbPointRemainingRound": {
+                                            "description": "Points still available on the round limit of this vote type. Present only when a round limit exists.",
+                                            "type": "integer",
+                                            "example": 7
+                                        },
+                                        "nbPointRemainingSeason": {
+                                            "description": "Points still available on the season limit of this vote type. Present only when a season limit exists.",
+                                            "type": "integer",
+                                            "example": 12
                                         }
                                     },
                                     "type": "object"
@@ -432,7 +452,7 @@
                         }
                     },
                     "401": {
-                        "description": "Missing or invalid X-Internal-Auth token",
+                        "description": "Missing or invalid bearer token",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -458,7 +478,7 @@
                         }
                     },
                     "409": {
-                        "description": "Show vote is not open, there is no open voting round, the current round is deleted, or the acquisition limit for this vote type is reached. nbVoteRemaining is present only when a limit is reached.",
+                        "description": "The voter is blocked, the show vote is not open, there is no open voting round, the current round is deleted, the transaction id was already used, or the point limit for this vote type is reached. nbVoteRemaining and the limit remainings are present only when a limit is reached.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -488,6 +508,21 @@
                                             "type": "integer",
                                             "example": 53,
                                             "nullable": true
+                                        },
+                                        "nbPointRemainingDay": {
+                                            "description": "Points still available on the day limit. Present only when a day limit exists.",
+                                            "type": "integer",
+                                            "example": 0
+                                        },
+                                        "nbPointRemainingRound": {
+                                            "description": "Points still available on the round limit. Present only when a round limit exists.",
+                                            "type": "integer",
+                                            "example": 0
+                                        },
+                                        "nbPointRemainingSeason": {
+                                            "description": "Points still available on the season limit. Present only when a season limit exists.",
+                                            "type": "integer",
+                                            "example": 0
                                         }
                                     },
                                     "type": "object"
@@ -518,12 +553,12 @@
                 },
                 "security": [
                     {
-                        "internalAuth": []
+                        "bearerAuth": []
                     }
                 ]
             }
         },
-        "/show-vote/{uuidSV}/voter/{uniqRef}/vote": {
+        "/show-vote/{uuid}/voter/{uniqRef}/vote": {
             "post": {
                 "tags": [
                     "Voter"
@@ -532,7 +567,7 @@
                 "operationId": "post_show_vote_cast_vote",
                 "parameters": [
                     {
-                        "name": "uuidSV",
+                        "name": "uuid",
                         "in": "path",
                         "description": "Show vote uuid",
                         "required": true,
@@ -611,7 +646,7 @@
                         }
                     },
                     "401": {
-                        "description": "Missing or invalid X-Internal-Auth token",
+                        "description": "Missing or invalid bearer token",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -637,7 +672,7 @@
                         }
                     },
                     "409": {
-                        "description": "Show vote is not open, there is no open voting round, the current round is deleted or locked, the voter is blocked, a choice is eliminated, or the requested votes exceed the balance. nbVoteRemaining is present only when the balance is insufficient.",
+                        "description": "Show vote is not open, there is no open voting round, the current round is deleted or locked, the voter is blocked, a choice is eliminated or not nominated, the submission id was already used, or the requested votes exceed the balance. nbVoteRemaining is present only when the balance is insufficient.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -697,7 +732,137 @@
                 },
                 "security": [
                     {
-                        "internalAuth": []
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/show-vote/{uuid}/voter/{uniqRef}/point-history": {
+            "get": {
+                "tags": [
+                    "Voter"
+                ],
+                "summary": "Get credited point history for a voter of a show vote",
+                "operationId": "get_show_vote_get_voter_point_history",
+                "parameters": [
+                    {
+                        "name": "uuid",
+                        "in": "path",
+                        "description": "Show vote uuid",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "uniqRef",
+                        "in": "path",
+                        "description": "Voter uniqRef",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Type of point history",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "additional",
+                                "purchase"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number (10 items per page)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Credited points, newest first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/VoterPointHistoryResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid point transaction type",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OperationResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid bearer token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "authenticated": {
+                                            "type": "boolean",
+                                            "example": false
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Show vote or voter not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OperationResult"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Show vote is not open",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OperationResult"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OperationResult"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
                     }
                 ]
             }
@@ -733,10 +898,11 @@
             "CreateVoterRequest": {
                 "properties": {
                     "email": {
-                        "description": "User email address",
+                        "description": "User email address. Required when phone is not provided.",
                         "type": "string",
                         "example": "ozzy.osbourne@example.com",
-                        "default": "",
+                        "nullable": true,
+                        "default": null,
                         "maxLength": 255
                     },
                     "phone": {
@@ -746,6 +912,22 @@
                         "example": "+33601020304",
                         "nullable": true,
                         "default": null
+                    },
+                    "firstname": {
+                        "description": "First name. Optional.",
+                        "type": "string",
+                        "example": "Ozzy",
+                        "nullable": true,
+                        "default": null,
+                        "maxLength": 255
+                    },
+                    "lastname": {
+                        "description": "Last name. Optional.",
+                        "type": "string",
+                        "example": "Osbourne",
+                        "nullable": true,
+                        "default": null,
+                        "maxLength": 255
                     },
                     "uniqRef": {
                         "description": "External or client-side unique reference",
@@ -758,14 +940,7 @@
                 "type": "object"
             },
             "AddVoteRequest": {
-                "required": ["uniqueTransactionId"],
                 "properties": {
-                    "uniqueTransactionId": {
-                        "description": "Unique identifier of the credit transaction. Required by the upstream API.",
-                        "type": "string",
-                        "minLength": 1,
-                        "example": "credit-ozzy-001-video-0001"
-                    },
                     "additionalVoteType": {
                         "description": "Type of additional vote acquisition.",
                         "type": "string",
@@ -785,8 +960,16 @@
                         "type": "integer",
                         "example": 3,
                         "default": 0,
+                        "maximum": 1000000,
                         "minimum": 0,
                         "exclusiveMinimum": true
+                    },
+                    "uniqueTransactionId": {
+                        "description": "Client transaction id. A voter can use it only once.",
+                        "type": "string",
+                        "example": "tx-video-0001",
+                        "default": "",
+                        "maxLength": 255
                     }
                 },
                 "type": "object"
@@ -805,6 +988,7 @@
                         "type": "integer",
                         "example": 7,
                         "default": 0,
+                        "maximum": 1000000,
                         "minimum": 0,
                         "exclusiveMinimum": true
                     }
@@ -814,12 +998,13 @@
             "CastVoteRequest": {
                 "properties": {
                     "votes": {
-                        "description": "List of votes to submit.",
+                        "description": "List of votes to submit, one line per participant.",
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/CastVoteChoiceRequest"
                         },
                         "default": [],
+                        "maxItems": 100,
                         "minItems": 1
                     },
                     "sessionToken": {
@@ -847,7 +1032,8 @@
                         "description": "Client user agent.",
                         "type": "string",
                         "example": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",
-                        "default": ""
+                        "default": "",
+                        "maxLength": 1024
                     },
                     "uniqSubscriptionId": {
                         "description": "Antifraud uniq subscription id.",
@@ -896,7 +1082,8 @@
                     "firstname",
                     "lastname",
                     "status",
-                    "order"
+                    "order",
+                    "isNominated"
                 ],
                 "properties": {
                     "uuid": {
@@ -929,19 +1116,34 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "isNominated": {
+                        "type": "boolean"
+                    },
                     "eliminatedRound": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/EliminatedRoundResponse"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     },
                     "reintroducedRound": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/ReintroducedRoundResponse"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     }
@@ -953,7 +1155,9 @@
                     "uuid",
                     "firstname",
                     "lastname",
-                    "status"
+                    "status",
+                    "isNominated",
+                    "inHouse"
                 ],
                 "properties": {
                     "uuid": {
@@ -966,11 +1170,7 @@
                         "type": "string"
                     },
                     "status": {
-                        "type": "string",
-                        "enum": ["EVICTED", "PRESENT"]
-                    },
-                    "isNominated": {
-                        "type": "boolean"
+                        "type": "string"
                     },
                     "bio": {
                         "type": "string",
@@ -983,6 +1183,12 @@
                     "mobilePicture": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "isNominated": {
+                        "type": "boolean"
+                    },
+                    "inHouse": {
+                        "type": "boolean"
                     }
                 },
                 "type": "object"
@@ -1026,6 +1232,7 @@
                 "required": [
                     "name",
                     "timezone",
+                    "currency",
                     "startDate",
                     "endDate"
                 ],
@@ -1034,9 +1241,10 @@
                         "type": "string"
                     },
                     "timezone": {
-                        "type": "string",
-                        "description": "IANA time zone identifier configured for the show",
-                        "example": "Europe/Paris"
+                        "type": "string"
+                    },
+                    "currency": {
+                        "type": "string"
                     },
                     "startDate": {
                         "type": "string"
@@ -1045,10 +1253,16 @@
                         "type": "string"
                     },
                     "round": {
-                        "nullable": true,
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/RoundResponse"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ]
                     }
@@ -1078,6 +1292,18 @@
                         "description": "Phone number",
                         "type": "string",
                         "example": "+33612345678",
+                        "nullable": true
+                    },
+                    "firstname": {
+                        "description": "First name",
+                        "type": "string",
+                        "example": "Jean",
+                        "nullable": true
+                    },
+                    "lastname": {
+                        "description": "Last name",
+                        "type": "string",
+                        "example": "Dupont",
                         "nullable": true
                     },
                     "remainingPoints": {
@@ -1116,14 +1342,51 @@
                     }
                 },
                 "type": "object"
+            },
+            "VoterPointHistoryItemResponse": {
+                "required": [
+                    "point",
+                    "createdAt"
+                ],
+                "properties": {
+                    "point": {
+                        "type": "integer"
+                    },
+                    "createdAt": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "nullable": true,
+                        "default": null
+                    }
+                },
+                "type": "object"
+            },
+            "VoterPointHistoryResponse": {
+                "properties": {
+                    "additional": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VoterPointHistoryItemResponse"
+                        },
+                        "nullable": true
+                    },
+                    "purchased": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VoterPointHistoryItemResponse"
+                        },
+                        "nullable": true
+                    }
+                },
+                "type": "object"
             }
         },
         "securitySchemes": {
-            "internalAuth": {
-                "type": "apiKey",
-                "in": "header",
-                "name": "X-Internal-Auth",
-                "description": "Environment-specific token for external ALB access; not required for internal AWS hosts."
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer"
             }
         }
     },

@@ -138,6 +138,23 @@ class DvliveClient {
         );
       },
 
+      getPointHistory: (showVoteUuid, userRef, { type, page } = {}) => {
+        if (!showVoteUuid) throw new Error('voters.getPointHistory: showVoteUuid is required');
+        if (!userRef) throw new Error('voters.getPointHistory: userRef is required');
+        const query = {};
+        if (type !== undefined && type !== null && String(type).trim() !== '') {
+          query.type = String(type).trim();
+        }
+        if (page !== undefined && page !== null && page !== '') {
+          query.page = page;
+        }
+        return this.request(
+          'GET',
+          `/show-vote/${encodeURIComponent(showVoteUuid)}/voter/${encodeURIComponent(userRef)}/point-history`,
+          { query: Object.keys(query).length ? query : undefined },
+        );
+      },
+
       addVote: (showVoteUuid, userRef, body) => {
         if (!showVoteUuid) throw new Error('voters.addVote: showVoteUuid is required');
         if (!userRef) throw new Error('voters.addVote: userRef is required');

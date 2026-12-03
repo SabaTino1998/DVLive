@@ -4,6 +4,8 @@ A tiny Node.js script that calls the **DV Live web show engine** API from the co
 
 It mirrors the Smart Journey reference runner (`smart-journey/runner/`): one HTTP client (`dvliveClient.js`) and one dispatcher (`run.js`).
 
+Upstream **Swagger UI** (company VPN required): see [dvlive-api.md — Interactive documentation](dvlive-api.md#interactive-documentation-swagger-ui).
+
 ## Requirements
 
 - Node.js >= 18 (uses the built-in `fetch`)
@@ -48,6 +50,7 @@ npm run getShowVoteChoice  # participant + voter balance + current round (3 GETs
 npm run getShowVote        # GET  /show-vote/{uuid}
 npm run createVoter        # POST /show-vote/{uuid}/voter
 npm run getVoter           # GET  /show-vote/{uuid}/voter/{userRef}
+npm run getVoterPointHistory  # GET  .../point-history
 npm run addVote            # POST .../add-vote (credit points)
 npm run castVote           # POST .../vote
 
@@ -78,6 +81,10 @@ Each run prints a curl command including the actual authentication value, the ca
 | `createVoter.uniqRef` | string | no | Request body. |
 | `getVoter.showVoteUuid` | string | yes for `getVoter` | Path UUID. |
 | `getVoter.userRef` | string | yes for `getVoter` | Voter uniqRef (path). |
+| `getVoterPointHistory.showVoteUuid` | string | yes for `getVoterPointHistory` | Path UUID. |
+| `getVoterPointHistory.userRef` | string | yes for `getVoterPointHistory` | Voter uniqRef (path). |
+| `getVoterPointHistory.type` | string | no | Query: `additional` or `purchase`. |
+| `getVoterPointHistory.page` | integer | no | Query page number (10 items per page, default 1). |
 | `addVote.showVoteUuid` | string | yes for `addVote` | Path UUID. |
 | `addVote.userRef` | string | yes for `addVote` | Voter uniqRef (path). |
 | `addVote.additionalVoteType` | string | yes for `addVote` | `PURCHASE`, `SPONSOR`, `VIDEO`, `GAME`, `REFERAL` or `PROMO`. |
@@ -102,6 +109,7 @@ For POST actions, path fields (`showVoteUuid`, `userRef`) are stripped from the 
 | `getShowVote` | `GET /show-vote/{uuid}` | `client.showVotes.get(uuid)` |
 | `createVoter` | `POST /show-vote/{uuid}/voter` | `client.voters.create(showVoteUuid, body)` |
 | `getVoter` | `GET /show-vote/{uuid}/voter/{userRef}` | `client.voters.get(showVoteUuid, userRef)` |
+| `getVoterPointHistory` | `GET .../point-history` | `client.voters.getPointHistory(showVoteUuid, userRef, { type, page })` |
 | `addVote` | `POST .../add-vote` | `client.voters.addVote(showVoteUuid, userRef, body)` |
 | `castVote` | `POST .../vote` | `client.voters.castVote(showVoteUuid, uniqRef, body)` |
 

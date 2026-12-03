@@ -5,6 +5,22 @@
 
 ---
 
+## Interactive documentation (Swagger UI)
+
+The web show engine serves **Swagger UI** on the **internal** (`int-*`) hosts at `/api/doc`.
+Access requires the **company VPN** (hosts are not reachable from the public internet).
+
+| `DVLIVE_ENV` | Swagger URL |
+| --- | --- |
+| `DEV` | <https://int-dev-webshow-engine.dv-live.com/api/doc> |
+| `STAG` | <https://int-stag-webshow-engine.dv-live.com/api/doc> |
+| `PROD` | <https://int-webshow-engine.dv-live.com/api/doc> |
+
+When working offline or without VPN, use the vendored [`openapi.json`](openapi.json) in this folder
+(for example import it into [Swagger Editor](https://editor.swagger.io)).
+
+---
+
 ## Authentication
 
 - **Required in both modes:** `Authorization: Bearer <selected-api-token>`
@@ -46,6 +62,7 @@ npm run getShowVote
 | `getShowVote` | `GET /show-vote/{uuid}` | `client.showVotes.get(uuid)` |
 | `createVoter` | `POST /show-vote/{uuid}/voter` | `client.voters.create(showVoteUuid, body)` |
 | `getVoter` | `GET /show-vote/{uuid}/voter/{userRef}` | `client.voters.get(showVoteUuid, userRef)` |
+| `getVoterPointHistory` | `GET /show-vote/{uuid}/voter/{uniqRef}/point-history` | `client.voters.getPointHistory(showVoteUuid, userRef, { type, page })` |
 | `addVote` | `POST /show-vote/{uuid}/voter/{userRef}/add-vote` | `client.voters.addVote(showVoteUuid, userRef, body)` |
 | `castVote` | `POST /show-vote/{uuid}/voter/{uniqRef}/vote` | `client.voters.castVote(...)` |
 
