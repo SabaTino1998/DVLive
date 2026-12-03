@@ -237,6 +237,29 @@ test('candidate CLI uses configured voter reference and prints enriched fields',
   }
 });
 
+test('getPointHistory requests encoded path and optional query parameters', async t => {
+  t.mock.method(console, 'log', () => {});
+  const response = {
+    additional: [{ point: 5, createdAt: '2026-01-01', type: 'VIDEO' }],
+    purchased: [],
+  };
+  const capture = t.mock.method(globalThis, 'fetch', async () => Response.json(response));
+  const client = new DvliveClient({ environment: 'STAG', apiToken: 'token' });
+  assert.deepEqual(
+    await client.voters.getPointHistory('show/id', 'user/ref', { type: 'additional', page: 2 }),
+    response,
+  );
+  const [url, options] = capture.mock.calls[0].arguments;
+  assert.equal(
+    url.href,
+    'https://stag-webshow-engine.dv-live.com/show-vote/show%2Fid/voter/user%2Fref/point-history?type=additional&page=2',
+  );
+  assert.equal(options.method, 'GET');
+  assert.throws(() => client.voters.getPointHistory('', 'user'), /showVoteUuid is required/);
+  assert.throws(() => client.voters.getPointHistory('show', ''), /userRef is required/);
+  assert.equal(capture.mock.callCount(), 1);
+});
+
 for (const mode of ['INT', 'PROD']) {
   test(`addVote credits points with encoded paths and ${mode} authentication`, async t => {
     t.mock.method(console, 'log', () => {});

@@ -16,7 +16,7 @@ The kit version above is independent of the vendored `@digitalvirgo/dvlive-api` 
 
 ## Aims
 
-- Exercise the DV Live show, participant, voter, and cast-vote APIs via the **runner** against the upstream web show engine (see [`runner/dvlive-api.md`](runner/dvlive-api.md) and `openapi.json`).
+- Exercise the DV Live show, participant, voter, and cast-vote APIs via the **runner** against the upstream web show engine (see [`runner/dvlive-api.md`](runner/dvlive-api.md), vendored `openapi.json`, or Swagger on `int-*` hosts at `/api/doc` with company VPN).
 - Ship a reusable edge function under [`supabase/functions/dvlive/`](supabase/functions/dvlive/) that authenticates callers with an app JWT, keeps the DV Live API token server-side, and returns a stable `{ ok, data }` / `{ ok, false, error }` envelope.
 - Provide a reference Expo app, smoke scripts, and a maintainer contract so the same surface can be copied into Bravigo or sibling products.
 

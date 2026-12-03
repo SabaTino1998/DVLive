@@ -47,6 +47,10 @@ when absent. Invalid values throw `TypeError`. Mode is independent of environmen
 | `STAG` | `https://int-stag-webshow-engine.dv-live.com` |
 | `PROD` | `https://int-webshow-engine.dv-live.com` |
 
+Interactive API docs (Swagger UI) live on those same internal hosts at `/api/doc`
+(for example `https://int-dev-webshow-engine.dv-live.com/api/doc` on **DEV**). **Company VPN required.**
+See [runner/dvlive-api.md](../../../../runner/dvlive-api.md#interactive-documentation-swagger-ui).
+
 Authentication is supplied through `headers` by the application. Both the Edge
 Function and the runner require `DVLIVE_API_TOKEN_<environment>` and send
 `Authorization: Bearer <selected-api-token>` in INT and PROD modes.
