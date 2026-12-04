@@ -1,8 +1,11 @@
+import { MostVotedOutcome } from "../models/show-vote.ts";
 import { ChoiceResponse } from "./show-vote-choice.ts";
 import { array, integer, nullable, object, string } from "./decoding.ts";
 
 /** Decoded DV Live wire models. Each class owns its validation. */
 export class RoundResponse {
+  declare mostVotedOutcome?: MostVotedOutcome;
+
   constructor(
     readonly currentRound: number,
     readonly startDay: string,
@@ -20,6 +23,13 @@ export class RoundResponse {
       string(source.name, `${path}.name`),
       array(source.choices, ChoiceResponse.decode, `${path}.choices`),
     );
+    const outcome = source.mostVotedOutcome;
+    if (outcome !== undefined) {
+      if (outcome !== MostVotedOutcome.Saved && outcome !== MostVotedOutcome.Eliminated) {
+        throw new TypeError(`${path}.mostVotedOutcome must be SAVED or ELIMINATED.`);
+      }
+      response.mostVotedOutcome = outcome;
+    }
     return response;
   }
 }

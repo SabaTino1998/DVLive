@@ -105,6 +105,9 @@ For POST actions, path fields (`showVoteUuid`, `userRef`) are stripped from the 
 | `addVote` | `POST .../add-vote` | `client.voters.addVote(showVoteUuid, userRef, body)` |
 | `castVote` | `POST .../vote` | `client.voters.castVote(showVoteUuid, uniqRef, body)` |
 
+`getShowVote` prints `round.mostVotedOutcome` when DV Live supplies it. The
+supported values are `SAVED` and `ELIMINATED`.
+
 `getShowVoteChoice` composes three upstream GET requests: it fetches the choice,
 then fetches the voter and show in parallel using the returned `showVoteUuid`.
 Set `showVoteChoice.userRef` to the voter reference (the same `absolute_reference`

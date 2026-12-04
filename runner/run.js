@@ -38,7 +38,7 @@ const ACTION_REGISTRY = {
     client: 'client.showVotes.get(uuid)',
     config: ['showVote.uuid'],
     optional: [],
-    summary: 'Get show vote metadata and current round',
+    summary: 'Get show vote metadata and current round, including mostVotedOutcome when provided',
   },
   createVoter: {
     group: 'voter',

@@ -184,7 +184,8 @@ Successful responses wrap the public model returned by the SDK in
 Errors use `{ "ok": false, "error": { "message", "code", "details" } }`.
 
 The `getShowVote` response includes the show's IANA time zone identifier in
-`data.timezone`. Date strings retain their upstream offsets.
+`data.timezone`. Date strings retain their upstream offsets. When DV Live
+supplies `data.round.mostVotedOutcome`, its value is `SAVED` or `ELIMINATED`.
 
 ```json
 {
@@ -199,6 +200,7 @@ The `getShowVote` response includes the show's IANA time zone identifier in
       "startDay": "2026-10-01T02:00:00+02:00",
       "endDay": "2026-11-30T00:59:00+01:00",
       "name": "Week 2",
+      "mostVotedOutcome": "SAVED",
       "choices": []
     }
   }

@@ -148,6 +148,9 @@ show's IANA time zone identifier, for example `Europe/Paris`. The SDK passes
 through the upstream value and preserves the offsets in the date strings.
 The public constructor accepts `new ShowVote(name, timezone, startDate, endDate, round?)`.
 
+`ShowVote.round.mostVotedOutcome` uses the public `MostVotedOutcome` enum
+(`SAVED` or `ELIMINATED`). The field is present when DV Live supplies it.
+
 `ShowVote.round.choices` exposes `isNominated?: boolean` on each `Choice`.
 `getShowVoteChoice` also exposes `isNominated?: boolean` on `ShowVoteChoice`;
 true and false are preserved, omission remains supported, and other types are rejected.

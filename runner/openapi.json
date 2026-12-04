@@ -1008,6 +1008,11 @@
                     "name": {
                         "type": "string"
                     },
+                    "mostVotedOutcome": {
+                        "type": "string",
+                        "enum": ["SAVED", "ELIMINATED"],
+                        "example": "SAVED"
+                    },
                     "choices": {
                         "type": "array",
                         "items": {

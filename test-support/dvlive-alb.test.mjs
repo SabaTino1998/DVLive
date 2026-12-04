@@ -29,6 +29,20 @@ function quiet(t) {
   for (const method of ['log', 'debug', 'info', 'warn', 'error']) t.mock.method(console, method, () => {});
 }
 
+test('getShowVote includes the SDK round outcome in the HTTP response', async t => {
+  quiet(t);
+  const round = { currentRound: 2, startDay: 'start', endDay: 'end', name: 'Week 2', choices: [], mostVotedOutcome: 'ELIMINATED' };
+  const upstream = { ...show, round };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(upstream));
+  const handle = createHandler({
+    env: name => ({ DVLIVE_ENV: 'STAG', DVLIVE_API_TOKEN_STAG: 'api-token', APP_JWT_SECRET: SECRET })[name],
+  });
+
+  const response = await handle(request());
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, data: upstream });
+});
+
 test('optional ALB token is selected directly by DVLIVE_ENV', async t => {
   quiet(t);
   const capture = t.mock.method(globalThis, 'fetch', async () => Response.json(show, { status: 200 }));

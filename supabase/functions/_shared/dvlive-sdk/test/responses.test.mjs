@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { ApiService, ApiResponseError } from "@digitalvirgo/dvlive-api";
+import { ApiService, ApiResponseError, MostVotedOutcome } from "@digitalvirgo/dvlive-api";
 import { ShowVoteResponse } from "../dist/responses/show-vote.js";
 import { ChoiceResponse, ShowVoteChoiceResponse } from "../dist/responses/show-vote-choice.js";
 import { GetVoterResponse, CreateVoterResponse, CastVoteResponse } from "../dist/responses/voter.js";
@@ -31,6 +31,30 @@ test("round choice isNominated preserves booleans, permits omission and rejects 
     });
   }
 });
+test("getShowVote exposes the optional round outcome as a public enum", async (t) => {
+  const round = { currentRound: 2, startDay: "start", endDay: "end", name: "Week 2", choices: [] };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ ...show, round }));
+  const api = new ApiService({ environment: "STAG" });
+  assert.equal(Object.hasOwn((await api.getShowVote("show")).data.round, "mostVotedOutcome"), false);
+
+  const expectedOutcomes = [MostVotedOutcome.Saved, MostVotedOutcome.Eliminated];
+  assert.deepEqual(expectedOutcomes, ["SAVED", "ELIMINATED"]);
+  assert.deepEqual(specification.components.schemas.RoundResponse.properties.mostVotedOutcome.enum, expectedOutcomes);
+  for (const mostVotedOutcome of expectedOutcomes) {
+    fetch.mock.mockImplementation(async () => Response.json({ ...show, round: { ...round, mostVotedOutcome } }));
+    assert.equal((await api.getShowVote("show")).data.round.mostVotedOutcome, mostVotedOutcome);
+  }
+
+  for (const mostVotedOutcome of ["UNKNOWN", null]) {
+    fetch.mock.mockImplementation(async () => Response.json({ ...show, round: { ...round, mostVotedOutcome } }));
+    await assert.rejects(api.getShowVote("show"), error => {
+      assert.ok(error instanceof ApiResponseError);
+      assert.match(error.cause.message, /ShowVoteResponse\.round\.mostVotedOutcome/);
+      return true;
+    });
+  }
+});
+
 const endpoints = [
   ["getShowVote", ShowVoteResponse, "ShowVoteResponse"],
   ["getShowVoteChoice", ShowVoteChoiceResponse, "ShowVoteChoiceResponse"],

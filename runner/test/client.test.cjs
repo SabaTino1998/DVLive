@@ -55,7 +55,7 @@ test('CLI selects the environment token and URL from environment overrides', t =
       assert.equal(url.hostname, (local ? 'int-' : '') + hosts[process.env.DVLIVE_ENV]);
       assert.equal(options.headers['X-Internal-Auth'], local ? undefined : process.env['DVLIVE_ALB_TOKEN_' + process.env.DVLIVE_ENV]);
       assert.equal(options.headers.Authorization, 'Bearer ' + process.env['DVLIVE_API_TOKEN_' + process.env.DVLIVE_ENV].trim());
-      return Response.json({name:'Show', startDate:'2026-01-01', endDate:'2026-12-31'});
+      return Response.json({name:'Show', startDate:'2026-01-01', endDate:'2026-12-31', round: { mostVotedOutcome: 'SAVED', choices: [] }});
     };
   `);
   for (const [environment, mode] of ['DEV', 'STAG', 'PROD'].flatMap(environment => ['INT', 'PROD', undefined].map(mode => [environment, mode]))) {
@@ -69,6 +69,7 @@ test('CLI selects the environment token and URL from environment overrides', t =
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /"mostVotedOutcome": "SAVED"/);
     assert.equal(result.stdout.includes(mode === 'INT' ? `Authorization: Bearer ${environment.toLowerCase()}-api-token` : `X-Internal-Auth: ${environment.toLowerCase()}-cli-token`), true);
     assert.equal(result.stdout.includes('[REDACTED]'), false);
   }
