@@ -24,12 +24,13 @@ Identifiers must also be passed in the query string.
 | `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, and current round with participants |
 | `getShowVoteChoice` | GET | `uuid` | — | Participant details, status, images, and rounds |
 | `getVoter` | GET | `showVoteUuid` | — | Voter details, balance, and fraud status |
+| `getVoterPointHistory` | GET | `showVoteUuid`; optional `type` (`additional` \| `purchase`), `page` | — | Credited point history |
 | `createVoter` | POST | `showVoteUuid` | Optional fields: `email`, `phone` | Registration result |
 | `castVote` | POST | `showVoteUuid` | Required `votes`; optional fraud prevention fields | Voting result and `nbVoteRemaining`, when provided |
 
 For `getShowVote`, `uuid` identifies the show vote; for `getShowVoteChoice`,
 it identifies the participant. Callers do not send `userRef` or `uniqRef`.
-For `getVoter`, `createVoter`, and `castVote`, the function takes voter identity
+For `getVoter`, `getVoterPointHistory`, `createVoter`, and `castVote`, the function takes voter identity
 from the verified app JWT claim `absolute_reference` (flat or in `app_metadata`).
 `sub` is the internal profile UUID. Caller references cannot override that identity.
 The function does not automatically retrieve the show UUID or manage its lifecycle

@@ -131,6 +131,13 @@ function callApi(
       return getCandidateDetail(api, uuid, userRef);
     case ApiModes.GetVoter:
       return api.getVoter({ showVoteUuid, userRef });
+    case ApiModes.GetVoterPointHistory: {
+      const typeRaw = query.get("type")?.trim();
+      const type = typeRaw ? typeRaw : undefined;
+      const pageRaw = query.get("page")?.trim();
+      const page = pageRaw ? Number(pageRaw) : undefined;
+      return api.getVoterPointHistory({ showVoteUuid, userRef, type, page });
+    }
     case ApiModes.CreateVoter:
       return api.createVoter(
         { showVoteUuid },
@@ -205,6 +212,7 @@ async function handleRequestWithEnv(
     const needsUser =
       mode === ApiModes.GetShowVoteChoice ||
       mode === ApiModes.GetVoter ||
+      mode === ApiModes.GetVoterPointHistory ||
       mode === ApiModes.CreateVoter ||
       mode === ApiModes.CastVote;
     const userRef = auth.claims.absolute_reference?.trim() ?? "";

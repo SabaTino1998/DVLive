@@ -39,6 +39,7 @@ export class ShowVote {
   constructor(
     readonly name: string,
     readonly timezone: string,
+    readonly currency: string,
     readonly startDate: string,
     readonly endDate: string,
     round?: Round | null,
@@ -50,6 +51,7 @@ export class ShowVote {
     return new ShowVote(
       response.name,
       response.timezone,
+      response.currency,
       response.startDate,
       response.endDate,
       response.round == null ? response.round : Round.fromResponse(response.round),

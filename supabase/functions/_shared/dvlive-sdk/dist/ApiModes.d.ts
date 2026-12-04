@@ -4,6 +4,7 @@ export declare enum ApiModes {
     GetShowVote = "getShowVote",
     CreateVoter = "createVoter",
     GetVoter = "getVoter",
+    GetVoterPointHistory = "getVoterPointHistory",
     CastVote = "castVote"
 }
 export interface ApiModeDefinition {

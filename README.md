@@ -50,7 +50,7 @@ as `X-Internal-Auth` to upstream requests in `DVLIVE_MODE=PROD` (default).
 `DVLIVE_API_TOKEN_<environment>` (DEV, STAG or PROD, selected by `DVLIVE_ENV`) is required in both modes and is always sent as `Authorization: Bearer <selected-api-token>`.
 With `DVLIVE_MODE=INT`, requests use the corresponding `int-` host and only
 `Authorization: Bearer <selected-api-token>`; ALB tokens are ignored. Clients send
-`apikey` and `Authorization: Bearer <app access_token>` for all five commands;
+`apikey` and `Authorization: Bearer <app access_token>` for all six commands;
 never send `bearer-token`. The catalog requires no JWT or server configuration.
 
 The Edge Function uses the SDK's `parseMode` to convert the query parameter
@@ -66,6 +66,7 @@ the original HTTP status. Errors use `{ "ok": false, "error": { "message", "code
 | `getShowVoteChoice` | GET | `uuid` | — | Participant, status, images, rounds |
 | `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, and current round with participants |
 | `getVoter` | GET | `showVoteUuid` | — | Voter, balance, fraud status |
+| `getVoterPointHistory` | GET | `showVoteUuid`, optional `type` (`additional` \| `purchase`), optional `page` | — | Credited point history (`additional`, `purchased`) |
 | `createVoter` | POST | `showVoteUuid` | Optional `email`, `phone` | Registration result |
 | `castVote` | POST | `showVoteUuid` | Required `votes`, optional fraud prevention fields | Voting result and remaining votes, when provided |
 

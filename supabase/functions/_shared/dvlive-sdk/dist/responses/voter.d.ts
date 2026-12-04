@@ -23,6 +23,18 @@ export declare class CreateVoterResponse {
     constructor(status: "success", code: number, message: string);
     static decode(value: unknown, path?: string): CreateVoterResponse;
 }
+export declare class VoterPointHistoryItemResponse {
+    readonly point: number;
+    readonly createdAt: string;
+    type?: string | null;
+    constructor(point: number, createdAt: string);
+    static decode(value: unknown, path?: string): VoterPointHistoryItemResponse;
+}
+export declare class VoterPointHistoryResponse {
+    additional?: readonly VoterPointHistoryItemResponse[];
+    purchased?: readonly VoterPointHistoryItemResponse[];
+    static decode(value: unknown, path?: string): VoterPointHistoryResponse;
+}
 export declare class CastVoteResponse {
     readonly status: "success";
     readonly code: number;

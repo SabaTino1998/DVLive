@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ApiModes, API_MODES, parseMode, getModeCatalog } from "@digitalvirgo/dvlive-api";
 
 test("every supported query value parses into its SDK enum member", () => {
-  assert.deepEqual(Object.values(ApiModes).sort(), ["castVote", "createVoter", "getShowVote", "getShowVoteChoice", "getVoter"]);
+  assert.deepEqual(Object.values(ApiModes).sort(), ["castVote", "createVoter", "getShowVote", "getShowVoteChoice", "getVoter", "getVoterPointHistory"]);
   for (const mode of Object.values(ApiModes)) {
     assert.deepEqual(parseMode(mode), { mode, catalog: null });
   }
@@ -21,6 +21,7 @@ test("catalog includes each mode's description, HTTP method and required paramet
     [ApiModes.GetShowVote]: ["GET", ["uuid"]],
     [ApiModes.GetShowVoteChoice]: ["GET", ["uuid"]],
     [ApiModes.GetVoter]: ["GET", ["showVoteUuid", "userRef"]],
+    [ApiModes.GetVoterPointHistory]: ["GET", ["showVoteUuid", "type", "page"]],
     [ApiModes.CreateVoter]: ["POST", ["showVoteUuid"]],
     [ApiModes.CastVote]: ["POST", ["showVoteUuid", "userRef"]],
   };
@@ -35,6 +36,7 @@ test("catalog includes each mode's description, HTTP method and required paramet
     assert.match(definition.description, /^(Returns|Registers|Credits|Casts) /);
     assert.equal(definition.response, {
       getShowVote: "ShowVote", getShowVoteChoice: "ShowVoteChoice", getVoter: "Voter",
+      getVoterPointHistory: "VoterPointHistory",
       createVoter: "CreateVoterResult", castVote: "CastVoteResult",
     }[mode]);
     assert.ok(Array.isArray(definition.body));
