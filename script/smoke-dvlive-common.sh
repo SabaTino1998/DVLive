@@ -28,7 +28,64 @@ FN="${SUPABASE_URL%/}/functions/v1/dvlive"
 TMP=$(mktemp)
 trap 'rm -f "$TMP"' EXIT
 
-# Hide SmartUser session tokens in console output; raw OUT_FILE stays opt-in.
+# A pre-issued app JWT takes precedence. A reference can also select a signed test identity.
+dvlive_authenticate() {
+  if [[ -n "${APP_JWT:-}" || -z "${USER_REF:-}" ]]; then
+    sync_supabase_session
+    return
+  fi
+  USER_REF=$(jq -nr --arg ref "$USER_REF" '$ref | gsub("^\\s+|\\s+$"; "")')
+  if [[ -z "$USER_REF" ]]; then
+    echo 'FAIL: USER_REF must contain a voter reference.' >&2
+    return 1
+  fi
+
+  APP_JWT=$(USER_REF="$USER_REF" node - "${REPO_ROOT:-$AUTH_SCRIPT_DIR/..}/supabase/.env" <<'NODE'
+const { createHmac } = require('node:crypto');
+const { readFileSync } = require('node:fs');
+const { parseEnv } = require('node:util');
+
+function fail(message) {
+  console.error(`FAIL: ${message}`);
+  process.exit(1);
+}
+
+let secret = process.env.APP_JWT_SECRET;
+if (!secret) {
+  let envFile;
+  try {
+    envFile = readFileSync(process.argv[2], 'utf8');
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      fail(`Unable to read supabase/.env (${error.code}).`);
+    }
+  }
+  if (envFile !== undefined) {
+    if (!parseEnv) fail('Reading supabase/.env requires Node.js 20.12+ or an exported APP_JWT_SECRET.');
+    secret = parseEnv(envFile).APP_JWT_SECRET;
+  }
+}
+if (!secret) fail('APP_JWT_SECRET is required in the environment or supabase/.env.');
+
+const userRef = process.env.USER_REF;
+const now = Math.floor(Date.now() / 1000);
+const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+const header = encode({ alg: 'HS256', typ: 'JWT' });
+const payload = encode({
+  sub: userRef,
+  app_role: 'app_user',
+  absolute_reference: userRef,
+  iat: now,
+  exp: now + 300,
+});
+const message = `${header}.${payload}`;
+const signature = createHmac('sha256', secret).update(message).digest('base64url');
+process.stdout.write(`${message}.${signature}`);
+NODE
+  )
+}
+
+# Hide voter references in console output; raw OUT_FILE stays opt-in.
 dvlive_print_response() {
   if [[ -n "${USER_REF:-}" ]]; then
     local response
@@ -45,7 +102,7 @@ dvlive_request() {
   DVLIVE_ENVELOPED=false
   local authorization=$SUPABASE_ANON_KEY
   case "$mode" in
-    getShowVote|getShowVoteChoice|getVoter|createVoter|castVote) sync_supabase_session; authorization=$APP_JWT ;;
+    getShowVote|getShowVoteChoice|getVoter|createVoter|castVote) dvlive_authenticate || return 1; authorization=$APP_JWT ;;
   esac
   local url=$FN key value
   local -a options=(--silent --show-error --connect-timeout 10 --max-time 60

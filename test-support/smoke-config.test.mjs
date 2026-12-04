@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 function fixture(t) {
@@ -77,6 +78,72 @@ print('201' if post else '200',end='')
   assert.equal(missingTimezone.status, 1);
   assert.match(missingTimezone.stderr, /expected a nonempty show timezone/);
 });
+test('voter smoke signs an app JWT from USER_REF before calling the Edge Function', t => {
+  const f = fixture(t);
+  const secret = 'dedicated-test-signing-secret';
+  const userRef = 'test-voter/reference';
+  writeFileSync(f.config, JSON.stringify({ ...f.settings, USER_REF: userRef }));
+  const env = { ...f.environment, REPO_ROOT: f.directory };
+  delete env.APP_JWT;
+  delete env.APP_JWT_SECRET;
+  writeFileSync(join(f.directory, 'curl'), `#!/usr/bin/env python3
+import sys,json,os
+a=sys.argv[1:]
+open(os.environ['CAPTURE'],'w').write(json.dumps(a))
+data={'uniqRef':json.load(open(os.environ['SMOKE_CONFIG_FILE']))['USER_REF'],'remainingPoints':0,'userFraudStatus':'NONE','balance':{}}
+open(a[a.index('--output')+1],'w').write(json.dumps({'ok':True,'data':data}))
+print('200',end='')
+`, { mode: 0o755 });
+  const run = environment => spawnSync('bash', ['script/smoke-get-voter.sh'], {
+    cwd: root, env: environment, encoding: 'utf8',
+  });
+
+  writeFileSync(f.environment.CAPTURE, '');
+  const missingSecret = run(env);
+  assert.equal(missingSecret.status, 1);
+  assert.match(missingSecret.stderr, /APP_JWT_SECRET is required/);
+  assert.equal(readFileSync(f.environment.CAPTURE, 'utf8'), '');
+
+  const result = run({ ...env, APP_JWT_SECRET: secret });
+  assert.equal(result.status, 0, result.stderr);
+  const args = JSON.parse(readFileSync(f.environment.CAPTURE, 'utf8'));
+  const prefix = 'Authorization: Bearer ';
+  const token = args.find(arg => arg.startsWith(prefix)).slice(prefix.length);
+  const [header, payload, signature] = token.split('.');
+  const decode = value => JSON.parse(Buffer.from(value, 'base64url').toString());
+  assert.equal(decode(header).alg, 'HS256');
+  const claims = decode(payload);
+  assert.equal(claims.sub, userRef);
+  assert.equal(claims.app_role, 'app_user');
+  assert.equal(claims.absolute_reference, userRef);
+  assert.equal(claims.exp - claims.iat, 300);
+  assert.ok(claims.exp > Date.now() / 1000);
+  assert.equal(signature, createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url'));
+  assert.ok(!new URL(args.at(-1)).searchParams.has('userRef'));
+  assert.ok(!result.stdout.includes(userRef));
+  assert.ok(!result.stdout.includes(token));
+
+  const dotenvDir = join(f.directory, 'supabase');
+  mkdirSync(dotenvDir);
+  const dotenvSecret = 'quoted # dotenv secret';
+  writeFileSync(join(dotenvDir, '.env'), `UNRELATED=ignored\nAPP_JWT_SECRET="${dotenvSecret}"\n`);
+  for (const [overrides, expected] of [[{}, dotenvSecret], [{ APP_JWT_SECRET: secret }, secret]]) {
+    const signed = run({ ...env, ...overrides });
+    if (!overrides.APP_JWT_SECRET && typeof process.loadEnvFile !== 'function') {
+      assert.equal(signed.status, 1);
+      assert.match(signed.stderr, /requires Node.js 20.12/);
+      continue;
+    }
+    assert.equal(signed.status, 0, signed.stderr);
+    const options = JSON.parse(readFileSync(f.environment.CAPTURE, 'utf8'));
+    const signedToken = options.find(arg => arg.startsWith(prefix)).slice(prefix.length);
+    const [jwtHeader, jwtPayload, jwtSignature] = signedToken.split('.');
+    assert.equal(decode(jwtPayload).absolute_reference, userRef);
+    assert.equal(jwtSignature, createHmac('sha256', expected).update(`${jwtHeader}.${jwtPayload}`).digest('base64url'));
+    assert.ok(!signed.stdout.includes(dotenvSecret));
+  }
+});
+
 test('loader rejects invalid JSON and ignores unknown shell variable names', t => {
   const f = fixture(t);
   writeFileSync(f.config, '{invalid');
