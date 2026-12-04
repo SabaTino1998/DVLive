@@ -1,4 +1,11 @@
-import type { CastVoteResponse, CreateVoterResponse, GetVoterResponse, VoterBalanceResponse } from "../responses/voter.ts";
+import type {
+  CastVoteResponse,
+  CreateVoterResponse,
+  GetVoterResponse,
+  VoterBalanceResponse,
+  VoterPointHistoryItemResponse,
+  VoterPointHistoryResponse,
+} from "../responses/voter.ts";
 
 export type UserFraudStatus = "CLEAN" | "SUSPICIOUS" | "BLOCKED" | "VERIFIED";
 
@@ -73,6 +80,38 @@ export class VoterBalance {
       response.standardPoint,
       response.additionalPoint,
       response.purchasedPoint,
+    );
+  }
+}
+
+export class VoterPointHistoryItem {
+  declare readonly type?: string | null;
+
+  constructor(readonly point: number, readonly createdAt: string, type?: string | null) {
+    if (type !== undefined) this.type = type;
+  }
+
+  static fromResponse(response: VoterPointHistoryItemResponse): VoterPointHistoryItem {
+    return new VoterPointHistoryItem(response.point, response.createdAt, response.type);
+  }
+}
+
+export class VoterPointHistory {
+  declare readonly additional?: readonly VoterPointHistoryItem[];
+  declare readonly purchased?: readonly VoterPointHistoryItem[];
+
+  constructor(
+    additional?: readonly VoterPointHistoryItem[],
+    purchased?: readonly VoterPointHistoryItem[],
+  ) {
+    if (additional !== undefined) this.additional = additional;
+    if (purchased !== undefined) this.purchased = purchased;
+  }
+
+  static fromResponse(response: VoterPointHistoryResponse): VoterPointHistory {
+    return new VoterPointHistory(
+      response.additional?.map((item) => VoterPointHistoryItem.fromResponse(item)),
+      response.purchased?.map((item) => VoterPointHistoryItem.fromResponse(item)),
     );
   }
 }

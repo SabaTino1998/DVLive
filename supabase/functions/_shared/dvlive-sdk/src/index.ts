@@ -6,7 +6,23 @@ export { ApiResponse } from "./models/api-response.ts";
 export type { ApiResult } from "./models/api-result.ts";
 export { ShowVote, Round } from "./models/show-vote.ts";
 export { type ChoiceStatus, Choice, ShowVoteChoice, EliminatedRound, ReintroducedRound } from "./models/show-vote-choice.ts";
-export { type UserFraudStatus, OperationResult, CreateVoterResult, CastVoteResult, VoterBalance, Voter } from "./models/voter.ts";
-export type { GetVoterInput, CreateVoterInput, CastVoteInput, CastVoteChoiceInput } from "./requests/voter.ts";
+export {
+  type UserFraudStatus,
+  OperationResult,
+  CreateVoterResult,
+  CastVoteResult,
+  VoterBalance,
+  Voter,
+  VoterPointHistory,
+  VoterPointHistoryItem,
+} from "./models/voter.ts";
+export type {
+  GetVoterInput,
+  GetVoterPointHistoryInput,
+  VoterPointHistoryType,
+  CreateVoterInput,
+  CastVoteInput,
+  CastVoteChoiceInput,
+} from "./requests/voter.ts";
 export { ApiModes, API_MODES, parseMode, getModeCatalog } from "./ApiModes.ts";
 export type { ApiModeDefinition, ModeCatalog, ModeParseResult } from "./ApiModes.ts";

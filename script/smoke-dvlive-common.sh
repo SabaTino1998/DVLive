@@ -45,7 +45,7 @@ dvlive_request() {
   DVLIVE_ENVELOPED=false
   local authorization=$SUPABASE_ANON_KEY
   case "$mode" in
-    getShowVote|getShowVoteChoice|getVoter|createVoter|castVote) sync_supabase_session; authorization=$APP_JWT ;;
+    getShowVote|getShowVoteChoice|getVoter|getVoterPointHistory|createVoter|castVote) sync_supabase_session; authorization=$APP_JWT ;;
   esac
   local url=$FN key value
   local -a options=(--silent --show-error --connect-timeout 10 --max-time 60

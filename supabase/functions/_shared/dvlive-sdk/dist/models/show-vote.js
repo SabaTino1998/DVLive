@@ -20,18 +20,20 @@ export class Round {
 export class ShowVote {
     name;
     timezone;
+    currency;
     startDate;
     endDate;
-    constructor(name, timezone, startDate, endDate, round) {
+    constructor(name, timezone, currency, startDate, endDate, round) {
         this.name = name;
         this.timezone = timezone;
+        this.currency = currency;
         this.startDate = startDate;
         this.endDate = endDate;
         if (round !== undefined)
             this.round = round;
     }
     static fromResponse(response) {
-        return new ShowVote(response.name, response.timezone, response.startDate, response.endDate, response.round == null ? response.round : Round.fromResponse(response.round));
+        return new ShowVote(response.name, response.timezone, response.currency, response.startDate, response.endDate, response.round == null ? response.round : Round.fromResponse(response.round));
     }
 }
 //# sourceMappingURL=show-vote.js.map

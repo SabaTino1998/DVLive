@@ -33,6 +33,7 @@ Poi eseguire dalla root del repository:
 ./script/smoke-get-show-vote.sh
 ./script/smoke-get-show-vote-choice.sh
 ./script/smoke-get-voter.sh
+./script/smoke-get-voter-point-history.sh
 ./script/smoke-catalog.sh
 ```
 
@@ -103,6 +104,7 @@ node --test test-support/smartuser.test.mjs
 | `smoke-get-show-vote.sh` | `getShowVote` | Nome, fuso orario IANA in `data.timezone` (es. `Europe/Paris`), date e round opzionale dello show |
 | `smoke-get-show-vote-choice.sh` | `getShowVoteChoice` | UUID, show, nome, stato, ordine, saldo, punti rimanenti e date del round (oppure `round: null`) |
 | `smoke-get-voter.sh` | `getVoter` | Riferimento, punti, stato antifrode e saldo |
+| `smoke-get-voter-point-history.sh` | `getVoterPointHistory` | Storico punti accreditati (`additional` / `purchased`) |
 | `smoke-create-voter.sh` | `createVoter` | HTTP 201 ed esito registrazione |
 | `smoke-add-vote.sh` | DV Live diretto, senza Supabase | HTTP 201 ed esito accredito |
 | `smoke-cast-vote.sh` | `castVote` | HTTP 201 ed esito voto |

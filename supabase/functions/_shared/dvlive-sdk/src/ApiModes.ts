@@ -4,6 +4,7 @@ export enum ApiModes {
   GetShowVote = "getShowVote",
   CreateVoter = "createVoter",
   GetVoter = "getVoter",
+  GetVoterPointHistory = "getVoterPointHistory",
   CastVote = "castVote",
 }
 
@@ -38,6 +39,11 @@ export const API_MODES: Readonly<Record<ApiModes, ApiModeDefinition>> = {
     method: "GET", params: ["showVoteUuid", "userRef"], body: [],
     description: "Returns the voter reference and contact details, remaining points, fraud status, and balance breakdown.",
     response: "Voter",
+  },
+  [ApiModes.GetVoterPointHistory]: {
+    method: "GET", params: ["showVoteUuid", "type", "page"], body: [],
+    description: "Returns credited point history for the voter (newest first), optionally filtered by type and paginated.",
+    response: "VoterPointHistory",
   },
   [ApiModes.CastVote]: {
     method: "POST", params: ["showVoteUuid", "userRef"],

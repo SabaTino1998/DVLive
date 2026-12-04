@@ -96,6 +96,28 @@ export class GetVoterRequest {
         Object.freeze(this);
     }
 }
+const POINT_HISTORY_TYPES = new Set(["additional", "purchase"]);
+export class GetVoterPointHistoryRequest {
+    showVoteUuid;
+    userRef;
+    page;
+    constructor(showVoteUuid, userRef, type, page) {
+        this.showVoteUuid = showVoteUuid;
+        this.userRef = userRef;
+        this.page = page;
+        pathParameter(showVoteUuid, "showVoteUuid");
+        pathParameter(userRef, "userRef");
+        if (type !== undefined) {
+            if (typeof type !== "string" || !POINT_HISTORY_TYPES.has(type)) {
+                throw new ApiValidationError("type must be additional or purchase.");
+            }
+            this.type = type;
+        }
+        if (page !== undefined)
+            positiveInteger(page, "page");
+        Object.freeze(this);
+    }
+}
 export class CreateVoterRequest {
     showVoteUuid;
     body;
