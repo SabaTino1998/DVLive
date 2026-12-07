@@ -1232,7 +1232,6 @@
                 "required": [
                     "name",
                     "timezone",
-                    "currency",
                     "startDate",
                     "endDate"
                 ],
@@ -1241,9 +1240,6 @@
                         "type": "string"
                     },
                     "timezone": {
-                        "type": "string"
-                    },
-                    "currency": {
                         "type": "string"
                     },
                     "startDate": {

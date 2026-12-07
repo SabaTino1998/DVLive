@@ -22,7 +22,6 @@ export function makeRequest(method, fields) {
 export const show = {
   name: "Show",
   timezone: "Europe/Paris",
-  currency: "EUR",
   startDate: "2026-09-01T18:00:00+02:00",
   endDate: "2099-12-31T23:59:59+01:00",
   round: null,
