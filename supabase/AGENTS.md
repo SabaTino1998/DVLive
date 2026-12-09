@@ -156,6 +156,7 @@ The SDK constructs and validates its requests internally.
 api.getShowVote(uuid);
 api.getShowVoteChoice(uuid);
 api.getVoter({ showVoteUuid, userRef });
+api.getVoterPointHistory({ showVoteUuid, userRef, type, page });
 api.createVoter({ showVoteUuid }, body);
 api.castVote({ showVoteUuid, userRef }, body);
 ```

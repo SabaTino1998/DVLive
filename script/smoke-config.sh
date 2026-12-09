@@ -12,7 +12,7 @@ smoke_load_config() {
   # Only recognized names may become shell variables.
   for key in EXPO_PUBLIC_SMARTUSER_APP_ID EXPO_PUBLIC_SMARTUSER_SECRET EXPO_PUBLIC_SMARTUSER_ENV \
     EXPO_PUBLIC_SERVICE_SLUG SMART_USER_USERNAME SMART_USER_PASSWORD DVLIVE_API_TOKEN_DEV DVLIVE_API_TOKEN_STAG DVLIVE_API_TOKEN_PROD SHOW_VOTE_UUID \
-    SUPABASE_URL SUPABASE_ANON_KEY DVLIVE_ENV; do
+    SUPABASE_URL SUPABASE_ANON_KEY DVLIVE_ENV USER_REF; do
     if jq -e --arg key "$key" 'has($key)' "$SMOKE_CONFIG_FILE" >/dev/null; then
       # Sentinel preserves any trailing newlines in a configured value.
       value="$(jq -j --arg key "$key" '.[$key]' "$SMOKE_CONFIG_FILE"; printf '.')"

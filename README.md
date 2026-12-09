@@ -1,6 +1,6 @@
 # DVLive
 
-Project version: **0.1.0** — see [`VERSION`](VERSION), [`CHANGELOG.md`](CHANGELOG.md), and [`INTRODUCTION.md`](INTRODUCTION.md).
+Project version: **1.1.0** — see [`VERSION`](VERSION), [`CHANGELOG.md`](CHANGELOG.md), and [`INTRODUCTION.md`](INTRODUCTION.md).
 
 - `supabase/functions/_shared/dvlive-sdk/`: TypeScript package `@digitalvirgo/dvlive-api`, with typed responses and HTTP metadata.
 - `runner/`: original Node.js runner, client, configuration, and OpenAPI specification.
@@ -36,6 +36,10 @@ npm run getShowVote
 The existing local configuration is in `runner/config.json` (ignored by Git).
 See [runner/README.md](runner/README.md) for all available actions.
 
+Upstream **Swagger UI** for the DV Live web show engine is on the internal hosts at `/api/doc`
+(for example [DEV](https://int-dev-webshow-engine.dv-live.com/api/doc)); **company VPN required**.
+Full list and offline `openapi.json` notes: [runner/dvlive-api.md](runner/dvlive-api.md).
+
 ## Edge Function
 
 Endpoint: `https://<project-ref>.supabase.co/functions/v1/dvlive`.
@@ -46,7 +50,7 @@ as `X-Internal-Auth` to upstream requests in `DVLIVE_MODE=PROD` (default).
 `DVLIVE_API_TOKEN_<environment>` (DEV, STAG or PROD, selected by `DVLIVE_ENV`) is required in both modes and is always sent as `Authorization: Bearer <selected-api-token>`.
 With `DVLIVE_MODE=INT`, requests use the corresponding `int-` host and only
 `Authorization: Bearer <selected-api-token>`; ALB tokens are ignored. Clients send
-`apikey` and `Authorization: Bearer <app access_token>` for all five commands;
+`apikey` and `Authorization: Bearer <app access_token>` for all six commands;
 never send `bearer-token`. The catalog requires no JWT or server configuration.
 
 The Edge Function uses the SDK's `parseMode` to convert the query parameter
@@ -62,6 +66,7 @@ the original HTTP status. Errors use `{ "ok": false, "error": { "message", "code
 | `getShowVoteChoice` | GET | `uuid` | — | Participant, status, images, rounds |
 | `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, and current round with participants |
 | `getVoter` | GET | `showVoteUuid` | — | Voter, balance, fraud status |
+| `getVoterPointHistory` | GET | `showVoteUuid`, optional `type` (`additional` \| `purchase`), optional `page` | — | Credited point history (`additional`, `purchased`) |
 | `createVoter` | POST | `showVoteUuid` | Optional `email`, `phone` | Registration result |
 | `castVote` | POST | `showVoteUuid` | Required `votes`, optional fraud prevention fields | Voting result and remaining votes, when provided |
 

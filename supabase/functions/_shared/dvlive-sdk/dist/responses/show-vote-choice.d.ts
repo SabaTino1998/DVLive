@@ -31,7 +31,7 @@ export declare class ShowVoteChoiceResponse {
     readonly lastname: string;
     readonly status: string;
     readonly order: number;
-    isNominated?: boolean;
+    isNominated: boolean;
     bio?: string | null;
     desktopPicture?: string | null;
     mobilePicture?: string | null;

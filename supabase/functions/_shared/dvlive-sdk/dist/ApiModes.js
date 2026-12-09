@@ -5,6 +5,7 @@ export var ApiModes;
     ApiModes["GetShowVote"] = "getShowVote";
     ApiModes["CreateVoter"] = "createVoter";
     ApiModes["GetVoter"] = "getVoter";
+    ApiModes["GetVoterPointHistory"] = "getVoterPointHistory";
     ApiModes["CastVote"] = "castVote";
 })(ApiModes || (ApiModes = {}));
 export const API_MODES = {
@@ -15,7 +16,7 @@ export const API_MODES = {
     },
     [ApiModes.GetShowVote]: {
         method: "GET", params: ["uuid"], body: [],
-        description: "Returns the show name, timezone, dates, and current round with its participants.",
+        description: "Returns the show name, timezone, dates, and current round with its participants and mostVotedOutcome when provided.",
         response: "ShowVote",
     },
     [ApiModes.CreateVoter]: {
@@ -27,6 +28,11 @@ export const API_MODES = {
         method: "GET", params: ["showVoteUuid", "userRef"], body: [],
         description: "Returns the voter reference and contact details, remaining points, fraud status, and balance breakdown.",
         response: "Voter",
+    },
+    [ApiModes.GetVoterPointHistory]: {
+        method: "GET", params: ["showVoteUuid", "type", "page"], body: [],
+        description: "Returns credited point history for the voter (newest first), optionally filtered by type and paginated.",
+        response: "VoterPointHistory",
     },
     [ApiModes.CastVote]: {
         method: "POST", params: ["showVoteUuid", "userRef"],

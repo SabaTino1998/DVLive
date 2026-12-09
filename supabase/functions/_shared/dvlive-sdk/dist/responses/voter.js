@@ -63,6 +63,44 @@ export class CreateVoterResponse {
         return response;
     }
 }
+export class VoterPointHistoryItemResponse {
+    point;
+    createdAt;
+    constructor(point, createdAt) {
+        this.point = point;
+        this.createdAt = createdAt;
+    }
+    static decode(value, path = "VoterPointHistoryItemResponse") {
+        const source = object(value, path);
+        const response = new VoterPointHistoryItemResponse(integer(source.point, `${path}.point`), string(source.createdAt, `${path}.createdAt`));
+        if (source.type !== undefined)
+            response.type = nullable(source.type, string, `${path}.type`);
+        return response;
+    }
+}
+function decodePointHistoryItems(value, path) {
+    if (value === undefined || value === null)
+        return [];
+    if (!Array.isArray(value))
+        throw new TypeError(`${path} must be an array.`);
+    return value.map((item, index) => VoterPointHistoryItemResponse.decode(item, `${path}[${index}]`));
+}
+export class VoterPointHistoryResponse {
+    static decode(value, path = "VoterPointHistoryResponse") {
+        if (Array.isArray(value) && value.length === 1 && value[0] !== null && typeof value[0] === "object") {
+            value = value[0];
+        }
+        const source = object(value, path);
+        const response = new VoterPointHistoryResponse();
+        if (source.additional !== undefined) {
+            response.additional = decodePointHistoryItems(source.additional, `${path}.additional`);
+        }
+        if (source.purchased !== undefined) {
+            response.purchased = decodePointHistoryItems(source.purchased, `${path}.purchased`);
+        }
+        return response;
+    }
+}
 export class CastVoteResponse {
     status;
     code;

@@ -2,22 +2,24 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   ApiResponse, ShowVote, Round, Choice, ShowVoteChoice, EliminatedRound, ReintroducedRound,
-  Voter, VoterBalance, CreateVoterResult, CastVoteResult,
+  Voter, VoterBalance, VoterPointHistory, CreateVoterResult, CastVoteResult,
 } from "@digitalvirgo/dvlive-api";
+import { VoterPointHistoryResponse } from "../dist/responses/voter.js";
 import { cases, show, choice, voter } from "./responses.fixture.mjs";
 
-for (const [method, Model] of [
+for (const [method, Model, decode] of [
   ["getShowVote", ShowVote], ["getShowVoteChoice", ShowVoteChoice], ["getVoter", Voter],
+  ["getVoterPointHistory", VoterPointHistory, VoterPointHistoryResponse],
   ["createVoter", CreateVoterResult], ["castVote", CastVoteResult],
 ]) {
   test(`${method}: model factory selects fields without modifying the response`, () => {
     const payload = cases.find(([name]) => name === method)[3];
-    const response = Object.freeze({ ...payload, upstreamOnly: "private" });
+    const response = Object.freeze(decode ? decode.decode(payload) : { ...payload, upstreamOnly: "private" });
     const dto = Model.fromResponse(response);
     assert.ok(dto instanceof Model);
     assert.deepEqual(JSON.parse(JSON.stringify(dto)), payload);
     assert.notEqual(dto, response);
-    assert.equal(response.upstreamOnly, "private");
+    if (!decode) assert.equal(response.upstreamOnly, "private");
   });
 }
 

@@ -1,6 +1,6 @@
 # @digitalvirgo/dvlive-api
 
-TypeScript SDK for the five DV Live voting endpoints. Uses standard `fetch` and
+TypeScript SDK for the six DV Live voting endpoints. Uses standard `fetch` and
 returns mapped data together with the original HTTP status and response headers.
 No runtime dependencies, Deno globals, server configuration, or injected HTTP client.
 Node.js >=18 or a compatible fetch runtime (including Supabase/Deno) is required.
@@ -47,6 +47,10 @@ when absent. Invalid values throw `TypeError`. Mode is independent of environmen
 | `STAG` | `https://int-stag-webshow-engine.dv-live.com` |
 | `PROD` | `https://int-webshow-engine.dv-live.com` |
 
+Interactive API docs (Swagger UI) live on those same internal hosts at `/api/doc`
+(for example `https://int-dev-webshow-engine.dv-live.com/api/doc` on **DEV**). **Company VPN required.**
+See [runner/dvlive-api.md](../../../../runner/dvlive-api.md#interactive-documentation-swagger-ui).
+
 Authentication is supplied through `headers` by the application. Both the Edge
 Function and the runner require `DVLIVE_API_TOKEN_<environment>` and send
 `Authorization: Bearer <selected-api-token>` in INT and PROD modes.
@@ -80,10 +84,11 @@ class ApiResponse<T> {
 | `getShowVote(uuid)` | UUID string | `ShowVote` |
 | `getShowVoteChoice(uuid)` | UUID string | `ShowVoteChoice` |
 | `getVoter(input)` | `GetVoterInput` | `Voter` |
+| `getVoterPointHistory(input)` | `GetVoterPointHistoryInput` | `VoterPointHistory` |
 | `createVoter(input)` | `CreateVoterInput` | `CreateVoterResult` |
 | `castVote(input)` | `CastVoteInput` | `CastVoteResult` |
 
-`ApiResult` is the exported union of all five operation result models. Dispatchers
+`ApiResult` is the exported union of all six operation result models. Dispatchers
 that support multiple modes can return `ApiResponse<ApiResult>`; individual SDK
 methods retain their specific model return types.
 
@@ -97,6 +102,7 @@ credentials or making an HTTP call:
 await api.getShowVote(showUuid);
 await api.getShowVoteChoice(choiceUuid);
 await api.getVoter({ showVoteUuid: showUuid, userRef });
+await api.getVoterPointHistory({ showVoteUuid: showUuid, userRef, type: "additional", page: 1 });
 await api.createVoter({ showVoteUuid: showUuid, uniqRef: userRef });
 await api.castVote({
   showVoteUuid: showUuid,
@@ -147,6 +153,9 @@ Field names in the returned JSON are unchanged; additional upstream fields are o
 show's IANA time zone identifier, for example `Europe/Paris`. The SDK passes
 through the upstream value and preserves the offsets in the date strings.
 The public constructor accepts `new ShowVote(name, timezone, startDate, endDate, round?)`.
+
+`ShowVote.round.mostVotedOutcome` uses the public `MostVotedOutcome` enum
+(`SAVED` or `ELIMINATED`). The field is present when DV Live supplies it.
 
 `ShowVote.round.choices` exposes `isNominated?: boolean` on each `Choice`.
 `getShowVoteChoice` also exposes `isNominated?: boolean` on `ShowVoteChoice`;
@@ -224,7 +233,7 @@ POST, but the SDK also preserves other successful statuses returned by the serve
 
 The SDK exports `ApiModes` (a string enum), `parseMode`, `getModeCatalog`, and
 `API_MODES`. Query values remain `getShowVote`, `getShowVoteChoice`, `getVoter`,
-`createVoter` and `castVote`. Enum members use PascalCase, for example
+`getVoterPointHistory`, `createVoter` and `castVote`. Enum members use PascalCase, for example
 `ApiModes.GetShowVote` and `ApiModes.CastVote`.
 
 ```ts

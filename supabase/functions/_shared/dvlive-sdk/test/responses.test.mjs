@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { ApiService, ApiResponseError } from "@digitalvirgo/dvlive-api";
+import { ApiService, ApiResponseError, MostVotedOutcome } from "@digitalvirgo/dvlive-api";
 import { ShowVoteResponse } from "../dist/responses/show-vote.js";
 import { ChoiceResponse, ShowVoteChoiceResponse } from "../dist/responses/show-vote-choice.js";
-import { GetVoterResponse, CreateVoterResponse, CastVoteResponse } from "../dist/responses/voter.js";
-import { cases, show, choice, voter } from "./responses.fixture.mjs";
+import { GetVoterResponse, CreateVoterResponse, CastVoteResponse, VoterPointHistoryResponse } from "../dist/responses/voter.js";
+import { cases, show, choice, voter, pointHistory } from "./responses.fixture.mjs";
 
 const specification = JSON.parse(await readFile(new URL("../../../../../runner/openapi.json", import.meta.url), "utf8"));
 
@@ -31,6 +31,39 @@ test("round choice isNominated preserves booleans, permits omission and rejects 
     });
   }
 });
+test("getShowVote exposes the optional round outcome as a public enum", async (t) => {
+  const round = { currentRound: 2, startDay: "start", endDay: "end", name: "Week 2", choices: [] };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ ...show, round }));
+  const api = new ApiService({ environment: "STAG" });
+  assert.equal(Object.hasOwn((await api.getShowVote("show")).data.round, "mostVotedOutcome"), false);
+
+  const expectedOutcomes = [MostVotedOutcome.Saved, MostVotedOutcome.Eliminated];
+  assert.deepEqual(expectedOutcomes, ["SAVED", "ELIMINATED"]);
+  assert.deepEqual(specification.components.schemas.RoundResponse.properties.mostVotedOutcome.enum, expectedOutcomes);
+  for (const mostVotedOutcome of expectedOutcomes) {
+    fetch.mock.mockImplementation(async () => Response.json({ ...show, round: { ...round, mostVotedOutcome } }));
+    assert.equal((await api.getShowVote("show")).data.round.mostVotedOutcome, mostVotedOutcome);
+  }
+
+  for (const mostVotedOutcome of ["UNKNOWN", null]) {
+    fetch.mock.mockImplementation(async () => Response.json({ ...show, round: { ...round, mostVotedOutcome } }));
+    await assert.rejects(api.getShowVote("show"), error => {
+      assert.ok(error instanceof ApiResponseError);
+      assert.match(error.cause.message, /ShowVoteResponse\.round\.mostVotedOutcome/);
+      return true;
+    });
+  }
+});
+test("getVoterPointHistory: decoder maps optional buckets and validates history items", () => {
+  const decoded = VoterPointHistoryResponse.decode(pointHistory);
+  assert.ok(decoded instanceof VoterPointHistoryResponse);
+  assert.deepEqual(JSON.parse(JSON.stringify(decoded)), pointHistory);
+  assert.throws(() => VoterPointHistoryResponse.decode(null), TypeError);
+  assert.throws(() => VoterPointHistoryResponse.decode({
+    additional: [{ point: "five", createdAt: "2026-01-01T00:00:00Z" }],
+  }), TypeError);
+});
+
 const endpoints = [
   ["getShowVote", ShowVoteResponse, "ShowVoteResponse"],
   ["getShowVoteChoice", ShowVoteChoiceResponse, "ShowVoteChoiceResponse"],
@@ -57,6 +90,7 @@ for (const [method, ResponseType, schemaName] of endpoints) {
       const type = schema.properties[field]?.type ?? "integer";
       const wrongValues = type === "string" ? [null, 12, false, {}, []]
         : type === "integer" ? [null, "1", 1.5, NaN, Infinity, false, {}]
+        : type === "boolean" ? [null, "false", 0, 1, {}, []]
         : [null, "object", [], false];
       for (const value of wrongValues) {
         assert.throws(() => decode({ ...payload, [field]: value }), { name: "TypeError" }, `Invalid ${field}`);
@@ -151,21 +185,22 @@ test("round choice status accepts only EVICTED and PRESENT and reaches public DT
   }
 });
 
-test("getShowVoteChoice preserves all participant fields including optional isNominated", async t => {
+test("getShowVoteChoice preserves all participant fields including required isNominated", async t => {
   const participant = {
     uuid: "22222222-2222-4222-8222-222222222201",
     showVoteUuid: "11111111-1111-4111-8111-111111111101",
     firstname: "Camille", lastname: "Laurent", status: "PRESENT", order: 2,
+    isNominated: true,
     bio: "Singer-songwriter from Lyon. Finalist of the 2025 open stage.",
     desktopPicture: "https://attachments.example.com/candidate/image?signature=test",
     mobilePicture: null, eliminatedRound: null, reintroducedRound: null,
   };
-  for (const fields of [{ isNominated: true }, { isNominated: false }, {}]) {
+  for (const fields of [{ isNominated: true }, { isNominated: false }]) {
     const payload = { ...participant, ...fields };
     t.mock.method(globalThis, "fetch", async () => Response.json(payload));
     const result = await new ApiService({ environment: "DEV" }).getShowVoteChoice(participant.uuid);
     assert.deepEqual(JSON.parse(JSON.stringify(result.data)), payload);
-    assert.equal(Object.hasOwn(result.data, "isNominated"), Object.hasOwn(fields, "isNominated"));
+    assert.equal(result.data.isNominated, fields.isNominated);
   }
   for (const isNominated of [null, "false", 0, 1, {}, []]) {
     t.mock.method(globalThis, "fetch", async () => Response.json({ ...participant, isNominated }));

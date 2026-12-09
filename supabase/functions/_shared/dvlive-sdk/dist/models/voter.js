@@ -53,6 +53,30 @@ export class VoterBalance {
         return new VoterBalance(response.standardPoint, response.additionalPoint, response.purchasedPoint);
     }
 }
+export class VoterPointHistoryItem {
+    point;
+    createdAt;
+    constructor(point, createdAt, type) {
+        this.point = point;
+        this.createdAt = createdAt;
+        if (type !== undefined)
+            this.type = type;
+    }
+    static fromResponse(response) {
+        return new VoterPointHistoryItem(response.point, response.createdAt, response.type);
+    }
+}
+export class VoterPointHistory {
+    constructor(additional, purchased) {
+        if (additional !== undefined)
+            this.additional = additional;
+        if (purchased !== undefined)
+            this.purchased = purchased;
+    }
+    static fromResponse(response) {
+        return new VoterPointHistory(response.additional?.map((item) => VoterPointHistoryItem.fromResponse(item)), response.purchased?.map((item) => VoterPointHistoryItem.fromResponse(item)));
+    }
+}
 export class Voter {
     uniqRef;
     remainingPoints;

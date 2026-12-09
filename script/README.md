@@ -33,8 +33,26 @@ Poi eseguire dalla root del repository:
 ./script/smoke-get-show-vote.sh
 ./script/smoke-get-show-vote-choice.sh
 ./script/smoke-get-voter.sh
+./script/smoke-get-voter-point-history.sh
 ./script/smoke-catalog.sh
 ```
+
+## Chiamare la Edge Function con un votante di test
+
+Imposta `USER_REF` in `script/config.json` sulla reference del votante. Lo smoke
+legge `APP_JWT_SECRET` da `supabase/.env` se la variabile d'ambiente è assente
+o vuota. Il caricamento automatico richiede Node.js 20.12 o successivo.
+Usa il valore configurato per la Edge Function nell'ambiente di test. Lo smoke
+firma un JWT HS256 valido per cinque minuti, inserisce `USER_REF` nel claim
+`absolute_reference` e salta il login SmartUser.
+
+```sh
+bash script/smoke-get-voter.sh
+```
+
+La stessa modalità vale per `getShowVote`, `getShowVoteChoice`, `createVoter`
+e `castVote`. Un `APP_JWT` già disponibile ha la precedenza. Se passi solo
+`USER_REF` e manca il secret, lo smoke termina prima della chiamata.
 
 ## Recuperare un token SmartUser
 
@@ -57,9 +75,10 @@ Questo smoke esegue il setup SmartUser, poi sempre il login username/password
 con `loginWithEmail()`, e stampa il token `N_…` restituito da
 `getUserToken()`. Non chiama DV Live e non recupera email o telefono.
 Se setup o login falliscono, oppure il token dopo il login non è `N_…`, termina con errore.
-Gli smoke dei cinque comandi non inviano `userRef`/`uniqRef`: eseguono login SmartUser,
-poi `syncUser` con il token N e `service_slug` (default `dvlive`). Usano il JWT
-restituito in `Authorization`. La edge ricava l’identità da `absolute_reference` nel JWT verificato, anche in
+Gli smoke dei cinque comandi inviano l'app JWT in `Authorization`. Nel flusso
+SmartUser eseguono il login e poi `syncUser` con il token N e `service_slug`
+(default `dvlive`). La Edge Function ricava l’identità da `absolute_reference`
+nel JWT verificato, anche in
 `app_metadata`. Il token API DVLive è nel secret server `DVLIVE_API_TOKEN_DEV`, `DVLIVE_API_TOKEN_STAG` o `DVLIVE_API_TOKEN_PROD`, selezionato da `DVLIVE_ENV`;
 gli smoke dei comandi non inviano `bearer-token`. Le risposte usano l’envelope
 `{ ok, data }`; le verifiche dei campi operano su `data`.
@@ -103,6 +122,7 @@ node --test test-support/smartuser.test.mjs
 | `smoke-get-show-vote.sh` | `getShowVote` | Nome, fuso orario IANA in `data.timezone` (es. `Europe/Paris`), date e round opzionale dello show |
 | `smoke-get-show-vote-choice.sh` | `getShowVoteChoice` | UUID, show, nome, stato, ordine, saldo, punti rimanenti e date del round (oppure `round: null`) |
 | `smoke-get-voter.sh` | `getVoter` | Riferimento, punti, stato antifrode e saldo |
+| `smoke-get-voter-point-history.sh` | `getVoterPointHistory` | Storico punti accreditati (`additional` / `purchased`) |
 | `smoke-create-voter.sh` | `createVoter` | HTTP 201 ed esito registrazione |
 | `smoke-add-vote.sh` | DV Live diretto, senza Supabase | HTTP 201 ed esito accredito |
 | `smoke-cast-vote.sh` | `castVote` | HTTP 201 ed esito voto |
@@ -122,11 +142,13 @@ indicato, sostituendolo se esiste; altrimenti viene stampato.
 | --- | --- |
 | `SUPABASE_URL` | `http://127.0.0.1:54321` |
 | `SUPABASE_ANON_KEY` | Ambiente, poi `supabase status -o json`, poi chiave demo locale |
-| `REPO_ROOT` | Repository corrente, usato per `supabase status` |
+| `REPO_ROOT` | Root del repository, usata per `supabase status` e per individuare `supabase/.env` |
 | `DVLIVE_API_TOKEN_<ambiente>` | DEV, STAG o PROD, selezionato da `DVLIVE_ENV`; solo per add-vote diretto, senza prefisso Bearer |
 | `SHOW_VOTE_UUID` | `00000000-0000-4000-8000-000000000001` (esempio del runner) |
 | `CHOICE_UUID` | `22222222-2222-4222-8222-222222222201` (esempio del runner) |
-| `USER_REF` | Absolute reference per il solo smoke add-vote diretto; altrimenti derivata dalla sessione |
+| `USER_REF` | In `script/config.json`, reference da inserire nel JWT di test o da passare direttamente ad add-vote |
+| `APP_JWT_SECRET` | Secret di firma dell'ambiente di test, letto dalla variabile d'ambiente o da `supabase/.env` |
+| `APP_JWT` | App JWT già emesso da usare con la Edge Function |
 | `OUT_FILE` | Opzionale: esporta la risposta JSON |
 | `EXPECTED_STATUS` | Opzionale per POST: 201 per tutte le operazioni POST |
 

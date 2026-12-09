@@ -1,16 +1,23 @@
 import { ShowVoteResponse } from "./responses/show-vote.ts";
 import { ShowVoteChoiceResponse } from "./responses/show-vote-choice.ts";
-import { GetVoterResponse, CreateVoterResponse, CastVoteResponse } from "./responses/voter.ts";
+import { GetVoterResponse, CreateVoterResponse, CastVoteResponse, VoterPointHistoryResponse } from "./responses/voter.ts";
 import { ApiHttpError, ApiRequestError, ApiResponseError } from "./ApiErrors.ts";
 import { resolveBaseUrl } from "./environment.ts";
 import { ApiResponse } from "./models/api-response.ts";
 import { ShowVote } from "./models/show-vote.ts";
 import { ShowVoteChoice } from "./models/show-vote-choice.ts";
-import { CastVoteResult, CreateVoterResult, Voter } from "./models/voter.ts";
-import { GetVoterRequest, CastVoteRequest, CreateVoterRequest, CreateVoterBody, CastVoteBody } from "./requests/voter.ts";
+import { CastVoteResult, CreateVoterResult, Voter, VoterPointHistory } from "./models/voter.ts";
+import {
+  GetVoterRequest,
+  GetVoterPointHistoryRequest,
+  CastVoteRequest,
+  CreateVoterRequest,
+  CreateVoterBody,
+  CastVoteBody,
+} from "./requests/voter.ts";
 import { GetShowVoteRequest } from "./requests/show-vote.ts";
 import { GetShowVoteChoiceRequest } from "./requests/show-vote-choice.ts";
-import type { GetVoterInput, CreateVoterInput, CastVoteInput } from "./requests/voter.ts";
+import type { GetVoterInput, GetVoterPointHistoryInput, CreateVoterInput, CastVoteInput } from "./requests/voter.ts";
 import { DvLiveLogger } from "./logger.ts";
 
 interface HttpResponse extends ApiResponse<unknown> {
@@ -94,6 +101,32 @@ export class ApiService {
     }
   }
 
+  async getVoterPointHistory(input: GetVoterPointHistoryInput): Promise<ApiResponse<VoterPointHistory>> {
+    const request = new GetVoterPointHistoryRequest(
+      input?.showVoteUuid,
+      input?.userRef,
+      input?.type,
+      input?.page,
+    );
+    const query: Record<string, string> = {};
+    if (request.type !== undefined) query.type = request.type;
+    if (request.page !== undefined) query.page = String(request.page);
+    const response = await this.request(
+      "getVoterPointHistory",
+      "GET",
+      `${this.voterPath(request.showVoteUuid)}/${encodeURIComponent(request.userRef)}/point-history`,
+      undefined,
+      query,
+    );
+    try {
+      const decoded = VoterPointHistoryResponse.decode(response.data);
+      return new ApiResponse(VoterPointHistory.fromResponse(decoded), response.status, response.headers);
+    } catch (cause) {
+      this.logger.write("WARNING", "Response decoding failed", { operation: "getVoterPointHistory", status: response.status });
+      throw new ApiResponseError(response, response.bodyText, cause);
+    }
+  }
+
   async castVote(...args: [input: CastVoteInput] | [input: Pick<CastVoteInput, "showVoteUuid" | "userRef">, body: unknown]): Promise<ApiResponse<CastVoteResult>> {
     const [input, ...body] = args;
     const request = new CastVoteRequest(input?.showVoteUuid, input?.userRef, CastVoteBody.decode(body.length === 0 ? input : body[0]));
@@ -111,7 +144,13 @@ export class ApiService {
     return `/show-vote/${encodeURIComponent(showVoteUuid)}/voter`;
   }
 
-  private async request(operation: string, method: "GET" | "POST", path: string, body?: unknown): Promise<HttpResponse> {
+  private async request(
+    operation: string,
+    method: "GET" | "POST",
+    path: string,
+    body?: unknown,
+    query?: Record<string, string>,
+  ): Promise<HttpResponse> {
     const extra = typeof this.extraHeaders === "function" ? this.extraHeaders() : this.extraHeaders;
     const headers = new Headers({
       Accept: "application/json",
@@ -127,13 +166,20 @@ export class ApiService {
     });
     const voterRef = path.match(/\/voter\/([^/]+)/)?.[1];
     if (voterRef) secrets.push(voterRef, decodeURIComponent(voterRef));
-    const context = { operation, method, url: this.url + path.replace(/(\/voter\/)[^/]+/, "$1[REDACTED]") };
+    const url = new URL(this.url + path);
+    if (query) {
+      for (const [key, value] of Object.entries(query)) {
+        if (value !== undefined && value !== "") url.searchParams.set(key, value);
+      }
+    }
+    const urlForLogs = url.href.replace(/(\/voter\/)[^/?#]+/, "$1[REDACTED]");
+    const context = { operation, method, url: urlForLogs };
     this.logger.write("INFO", "Request started", context, secrets);
     this.logger.write("DEBUG", "Request details", { ...context, body }, secrets);
     let response: Response;
     let text: string;
     try {
-      response = await fetch(new URL(this.url + path), {
+      response = await fetch(url, {
         method, headers, body: requestBody, signal, redirect: "error",
       });
       // Keep body reading inside the timeout/network boundary as well.

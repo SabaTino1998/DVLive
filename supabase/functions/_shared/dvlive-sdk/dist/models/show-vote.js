@@ -1,4 +1,9 @@
 import { Choice } from "./show-vote-choice.js";
+export var MostVotedOutcome;
+(function (MostVotedOutcome) {
+    MostVotedOutcome["Saved"] = "SAVED";
+    MostVotedOutcome["Eliminated"] = "ELIMINATED";
+})(MostVotedOutcome || (MostVotedOutcome = {}));
 /** Public DTOs. Customize field names and transformations in fromResponse(). */
 export class Round {
     currentRound;
@@ -6,15 +11,17 @@ export class Round {
     endDay;
     name;
     choices;
-    constructor(currentRound, startDay, endDay, name, choices) {
+    constructor(currentRound, startDay, endDay, name, choices, mostVotedOutcome) {
         this.currentRound = currentRound;
         this.startDay = startDay;
         this.endDay = endDay;
         this.name = name;
         this.choices = choices;
+        if (mostVotedOutcome !== undefined)
+            this.mostVotedOutcome = mostVotedOutcome;
     }
     static fromResponse(response) {
-        return new Round(response.currentRound, response.startDay, response.endDay, response.name, response.choices.map(Choice.fromResponse));
+        return new Round(response.currentRound, response.startDay, response.endDay, response.name, response.choices.map(Choice.fromResponse), response.mostVotedOutcome);
     }
 }
 export class ShowVote {

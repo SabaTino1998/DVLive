@@ -1,15 +1,25 @@
 import type { RoundResponse, ShowVoteResponse } from "../responses/show-vote.ts";
 import { Choice } from "./show-vote-choice.ts";
 
+export enum MostVotedOutcome {
+  Saved = "SAVED",
+  Eliminated = "ELIMINATED",
+}
+
 /** Public DTOs. Customize field names and transformations in fromResponse(). */
 export class Round {
+  declare readonly mostVotedOutcome?: MostVotedOutcome;
+
   constructor(
     readonly currentRound: number,
     readonly startDay: string,
     readonly endDay: string,
     readonly name: string,
     readonly choices: Choice[],
-  ) {}
+    mostVotedOutcome?: MostVotedOutcome,
+  ) {
+    if (mostVotedOutcome !== undefined) this.mostVotedOutcome = mostVotedOutcome;
+  }
 
   static fromResponse(response: RoundResponse): Round {
     return new Round(
@@ -18,6 +28,7 @@ export class Round {
       response.endDay,
       response.name,
       response.choices.map(Choice.fromResponse),
+      response.mostVotedOutcome,
     );
   }
 }

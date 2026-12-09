@@ -38,7 +38,7 @@ const ACTION_REGISTRY = {
     client: 'client.showVotes.get(uuid)',
     config: ['showVote.uuid'],
     optional: [],
-    summary: 'Get show vote metadata and current round',
+    summary: 'Get show vote metadata and current round, including mostVotedOutcome when provided',
   },
   createVoter: {
     group: 'voter',
@@ -55,6 +55,14 @@ const ACTION_REGISTRY = {
     config: ['getVoter.showVoteUuid', 'getVoter.userRef'],
     optional: [],
     summary: 'Get voter balance and fraud status',
+  },
+  getVoterPointHistory: {
+    group: 'voter',
+    http: 'GET /show-vote/{uuid}/voter/{uniqRef}/point-history',
+    client: 'client.voters.getPointHistory(showVoteUuid, userRef, { type, page })',
+    config: ['getVoterPointHistory.showVoteUuid', 'getVoterPointHistory.userRef'],
+    optional: ['getVoterPointHistory.type', 'getVoterPointHistory.page'],
+    summary: 'Get credited point history for a voter (optional type filter and page)',
   },
   addVote: {
     group: 'voter',
@@ -330,6 +338,41 @@ async function runGetVoter(client, cfg) {
   return res;
 }
 
+async function runGetVoterPointHistory(client, cfg) {
+  require_(cfg.getVoterPointHistory, ['showVoteUuid', 'userRef'], 'getVoterPointHistory');
+  const section = cfg.getVoterPointHistory;
+  const { showVoteUuid, userRef, type, page } = section;
+  if (type !== undefined && type !== null && type !== '' && !['additional', 'purchase'].includes(type)) {
+    throw new Error('config.getVoterPointHistory.type must be additional or purchase when set');
+  }
+  if (page !== undefined && page !== null && page !== '') {
+    if (!Number.isInteger(page) || page < 1) {
+      throw new Error('config.getVoterPointHistory.page must be a positive integer when set');
+    }
+  }
+  const query = { type, page };
+  printHeader('voters.getPointHistory', { showVoteUuid, userRef, query });
+  const res = await client.voters.getPointHistory(showVoteUuid, userRef, query);
+  console.log(JSON.stringify(res, null, 2));
+  const rows = [];
+  if (res && typeof res === 'object' && !Array.isArray(res)) {
+    for (const bucket of ['additional', 'purchased']) {
+      const items = res[bucket];
+      if (Array.isArray(items)) {
+        for (const item of items) {
+          rows.push({ bucket, point: item?.point, createdAt: item?.createdAt, type: item?.type });
+        }
+      }
+    }
+  } else if (Array.isArray(res)) {
+    for (const item of res) {
+      rows.push({ point: item?.point, createdAt: item?.createdAt, type: item?.type });
+    }
+  }
+  printPayloadTable(rows, ['bucket', 'point', 'createdAt', 'type']);
+  return res;
+}
+
 async function runAddVote(client, cfg) {
   require_(cfg.addVote, ['showVoteUuid', 'userRef', 'additionalVoteType', 'nbPoints', 'uniqueTransactionId'], 'addVote');
   const { showVoteUuid, userRef, additionalVoteType, nbPoints, uniqueTransactionId } = cfg.addVote;
@@ -454,6 +497,9 @@ async function main() {
       break;
     case 'getVoter':
       await runGetVoter(client, cfg);
+      break;
+    case 'getVoterPointHistory':
+      await runGetVoterPointHistory(client, cfg);
       break;
     case 'addVote':
       await runAddVote(client, cfg);
