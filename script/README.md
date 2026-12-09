@@ -120,7 +120,7 @@ node --test test-support/smartuser.test.mjs
 | Script | Mode | Controllo |
 | --- | --- | --- |
 | `smoke-get-show-vote.sh` | `getShowVote` | Nome, fuso orario IANA, date, riepiloghi `rounds.currentRound` e `rounds.nextRound`, array `candidates` |
-| `smoke-get-show-vote-choice.sh` | `getShowVoteChoice` | UUID, show, nome, stato, ordine, saldo, punti rimanenti e date del round (oppure `round: null`) |
+| `smoke-get-show-vote-choice.sh` | `getShowVoteChoice` | UUID del partecipante e dello show, nome, cognome, stato, ordine e flag `isNominated` |
 | `smoke-get-voter.sh` | `getVoter` | Riferimento, punti, stato antifrode e saldo |
 | `smoke-get-voter-point-history.sh` | `getVoterPointHistory` | Storico punti accreditati (`additional` / `purchased`) |
 | `smoke-create-voter.sh` | `createVoter` | HTTP 201 ed esito registrazione |
@@ -237,4 +237,6 @@ npm --prefix test-support run check
 npm --prefix test-support test
 ```
 
-`getShowVoteChoice` usa `absolute_reference` del JWT verificato per recuperare saldo e punti del votante. Le date `round.startDay` e `round.endDay` provengono dallo show del partecipante; senza round, `round` è `null`. Il votante deve esistere per quello show; un errore in una delle tre chiamate upstream fa fallire lo smoke test. Non serve passare `userRef` nella query.
+`getShowVoteChoice` richiede un app JWT valido e l’UUID del partecipante.
+Per saldo e punti rimanenti usare `getVoter`; per le date del round corrente
+usare `getShowVote` e leggere `rounds.currentRound`.

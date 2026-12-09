@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { create, getNumericDate } from '@jsr/zaubrik__djwt';
 import { edgeModule } from './load-edge.mjs';
-import { choice, roundSummary, show, voter } from '../supabase/functions/_shared/dvlive-sdk/test/responses.fixture.mjs';
+import { choice, roundSummary, show } from '../supabase/functions/_shared/dvlive-sdk/test/responses.fixture.mjs';
 
 globalThis.Deno = { env: { get: () => undefined }, serve: () => {} };
 const { createHandler } = await import(await edgeModule('../supabase/functions/dvlive/index.ts'));
@@ -44,24 +44,19 @@ test('getShowVote exposes round summaries and candidates and ignores the legacy 
   assert.deepEqual(await response.json(), { ok: true, data: expected });
 });
 
-test('getShowVoteChoice uses only the current round summary for its dates', async t => {
+test('getShowVoteChoice returns the candidate with a single upstream request', async t => {
   quiet(t);
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(choice));
   const handle = createHandler({
     env: name => ({ DVLIVE_ENV: 'STAG', DVLIVE_API_TOKEN_STAG: 'api-token', APP_JWT_SECRET: SECRET })[name],
   });
-  for (const currentRound of [roundSummary, null]) {
-    t.mock.method(globalThis, 'fetch', async url => {
-      if (url.pathname.endsWith('/show-vote-choice/choice')) return Response.json(choice);
-      if (url.pathname.includes('/voter/')) return Response.json(voter);
-      return Response.json({ ...show, rounds: { currentRound, nextRound: roundSummary } });
-    });
-    const response = await handle(new Request('http://edge.test/dvlive?mode=getShowVoteChoice&uuid=choice', {
-      headers: { Authorization: `Bearer ${jwt}` },
-    }));
-    assert.equal(response.status, 200);
-    const { data } = await response.json();
-    assert.deepEqual(data.round, currentRound ? { startDay: currentRound.startDay, endDay: currentRound.endDay } : null);
-  }
+  const response = await handle(new Request('http://edge.test/dvlive?mode=getShowVoteChoice&uuid=choice', {
+    headers: { Authorization: `Bearer ${jwt}` },
+  }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, data: choice });
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.calls[0].arguments[0].pathname, '/show-vote-choice/choice');
 });
 
 test('getShowVote ignores upstream currency when no round summary is available', async t => {
