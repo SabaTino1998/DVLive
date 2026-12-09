@@ -11,4 +11,28 @@ PARAMS=$(jq -n --arg uuid "$SHOW_VOTE_UUID" '{uuid:$uuid}')
 dvlive_request getShowVote GET "$PARAMS"
 dvlive_assert '(.timezone | type == "string" and length > 0)' 'expected a nonempty show timezone'
 dvlive_assert '(.name | type == "string") and (.startDate | type == "string") and (.endDate | type == "string") and (.round == null or (.round | type == "object"))' 'expected ShowVoteResponse'
+dvlive_assert '
+  def round_summary:
+    . == null or (type == "object"
+      and (.currentRound | type == "number" and . == floor)
+      and (.startDay | type == "string")
+      and (.endDay | type == "string")
+      and (.name | type == "string")
+      and (.mostVotedOutcome == "SAVED" or .mostVotedOutcome == "ELIMINATED")
+      and (.isPaused | type == "boolean")
+      and has("openingVoteStartDate")
+      and (.openingVoteStartDate | . == null or type == "string"));
+  .rounds | type == "object"
+    and has("currentRound") and (.currentRound | round_summary)
+    and has("nextRound") and (.nextRound | round_summary)
+' 'expected rounds with currentRound and nextRound summaries or null'
+dvlive_assert '
+  .candidates | type == "array" and all(.[];
+    type == "object"
+    and (.uuid | type == "string")
+    and (.firstname | type == "string")
+    and (.lastname | type == "string")
+    and (.status == "PRESENT" or .status == "EVICTED")
+    and ((has("isNominated") | not) or (.isNominated | type == "boolean")))
+' 'expected a candidates array with the same participant fields as round.choices'
 dvlive_output getShowVote

@@ -50,9 +50,16 @@ import sys,json,os
 a=sys.argv[1:]
 open(os.environ['CAPTURE'],'w').write(json.dumps(a))
 post='POST' in a
-data={'status':'success','code':201,'message':'Recorded'} if post else {'ok':True,'data':{'name':'Show','startDate':'start','endDate':'end','round':None}}
-if not post and os.environ.get('MOCK_WITHOUT_TIMEZONE') != '1':
-    data['data']['timezone']='Europe/Paris'
+if post:
+    data={'status':'success','code':201,'message':'Recorded'}
+else:
+    next_round={'currentRound':7,'startDay':'start','endDay':'end','name':'Round 7',
+                'mostVotedOutcome':'SAVED','isPaused':False,'openingVoteStartDate':None}
+    candidate={'uuid':'choice','firstname':'First','lastname':'Last','status':'PRESENT'}
+    show={'name':'Show','startDate':'start','endDate':'end','round':None,'timezone':'Europe/Paris',
+          'rounds':{'currentRound':None,'nextRound':next_round},'candidates':[candidate]}
+    show.pop(os.environ.get('MOCK_OMIT_SHOW_FIELD'), None)
+    data={'ok':True,'data':show}
 open(a[a.index('--output')+1],'w').write(json.dumps(data))
 print('201' if post else '200',end='')
 `, { mode: 0o755 });
@@ -72,11 +79,17 @@ print('201' if post else '200',end='')
       assert.match(result.stdout, /"timezone": "Europe\/Paris"/);
     }
   }
-  const missingTimezone = spawnSync('bash', ['smoke-get-show-vote.sh'], {
-    cwd: join(root, 'script'), env: { ...f.environment, MOCK_WITHOUT_TIMEZONE: '1' }, encoding: 'utf8',
-  });
-  assert.equal(missingTimezone.status, 1);
-  assert.match(missingTimezone.stderr, /expected a nonempty show timezone/);
+  for (const [field, message] of [
+    ['timezone', /expected a nonempty show timezone/],
+    ['rounds', /expected rounds with currentRound and nextRound/],
+    ['candidates', /expected a candidates array/],
+  ]) {
+    const result = spawnSync('bash', ['smoke-get-show-vote.sh'], {
+      cwd: join(root, 'script'), env: { ...f.environment, MOCK_OMIT_SHOW_FIELD: field }, encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, message);
+  }
 });
 test('voter smoke signs an app JWT from USER_REF before calling the Edge Function', t => {
   const f = fixture(t);

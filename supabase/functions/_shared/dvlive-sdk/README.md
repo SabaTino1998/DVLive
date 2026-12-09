@@ -152,10 +152,17 @@ Field names in the returned JSON are unchanged; additional upstream fields are o
 `getShowVote` exposes `ShowVote.timezone` as a required string containing the
 show's IANA time zone identifier, for example `Europe/Paris`. The SDK passes
 through the upstream value and preserves the offsets in the date strings.
-The public constructor accepts `new ShowVote(name, timezone, startDate, endDate, round?)`.
+The public constructor accepts
+`new ShowVote(name, timezone, startDate, endDate, round?, rounds?, candidates?)`.
 
 `ShowVote.round.mostVotedOutcome` uses the public `MostVotedOutcome` enum
 (`SAVED` or `ELIMINATED`). The field is present when DV Live supplies it.
+
+`ShowVote.rounds` contains `currentRound` and `nextRound`, each a
+`RoundSummary` or `null`. Summaries include the round number, name, dates,
+`mostVotedOutcome`, `isPaused` and nullable `openingVoteStartDate`.
+`ShowVote.candidates` is a top-level array of the same `Choice` model used
+by `round.choices`. The SDK includes these fields when DV Live supplies them.
 
 `ShowVote.round.choices` exposes `isNominated?: boolean` on each `Choice`.
 `getShowVoteChoice` also exposes `isNominated?: boolean` on `ShowVoteChoice`;

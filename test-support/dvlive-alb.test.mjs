@@ -29,10 +29,13 @@ function quiet(t) {
   for (const method of ['log', 'debug', 'info', 'warn', 'error']) t.mock.method(console, method, () => {});
 }
 
-test('getShowVote includes the SDK round outcome in the HTTP response', async t => {
+test('getShowVote includes the SDK round outcome, round summaries and candidates in the HTTP response', async t => {
   quiet(t);
-  const round = { currentRound: 2, startDay: 'start', endDay: 'end', name: 'Week 2', choices: [], mostVotedOutcome: 'ELIMINATED' };
-  const upstream = { ...show, round };
+  const candidates = [{ uuid: 'choice', firstname: 'First', lastname: 'Last', status: 'PRESENT' }];
+  const currentRound = { currentRound: 2, startDay: 'start', endDay: 'end', name: 'Week 2', mostVotedOutcome: 'ELIMINATED' };
+  const round = { ...currentRound, choices: candidates };
+  const rounds = { currentRound: { ...currentRound, isPaused: false, openingVoteStartDate: null }, nextRound: null };
+  const upstream = { ...show, round, rounds, candidates };
   t.mock.method(globalThis, 'fetch', async () => Response.json(upstream));
   const handle = createHandler({
     env: name => ({ DVLIVE_ENV: 'STAG', DVLIVE_API_TOKEN_STAG: 'api-token', APP_JWT_SECRET: SECRET })[name],

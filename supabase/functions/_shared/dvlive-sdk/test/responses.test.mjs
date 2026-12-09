@@ -54,6 +54,37 @@ test("getShowVote exposes the optional round outcome as a public enum", async (t
     });
   }
 });
+test("getShowVote decodes both round summaries and top-level candidates alongside the legacy round", async (t) => {
+  const participant = { uuid: "choice", firstname: "First", lastname: "Last", status: "PRESENT", isNominated: false };
+  const nextRound = {
+    currentRound: 7, startDay: "2027-01-18T08:00:00+02:00", endDay: "2027-01-21T23:59:00+02:00",
+    name: "Round 7", mostVotedOutcome: "SAVED", isPaused: false, openingVoteStartDate: null,
+  };
+  const round = { currentRound: 6, startDay: "start", endDay: "end", name: "Round 6", choices: [participant] };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(show));
+  const api = new ApiService({ environment: "STAG" });
+
+  for (const payload of [
+    { ...show, rounds: { currentRound: null, nextRound }, candidates: [participant] },
+    { ...show, round, rounds: {
+      currentRound: { ...nextRound, currentRound: 6, name: "Round 6", isPaused: true, openingVoteStartDate: "2027-01-15T08:00:00+02:00" },
+      nextRound: null,
+    }, candidates: [participant] },
+    { ...show, rounds: { currentRound: null, nextRound: null }, candidates: [] },
+    show,
+  ]) {
+    fetch.mock.mockImplementation(async () => Response.json(payload));
+    assert.deepEqual(JSON.parse(JSON.stringify((await api.getShowVote("show")).data)), payload);
+  }
+
+  assert.throws(() => ShowVoteResponse.decode({
+    ...show, rounds: { currentRound: null, nextRound: { ...nextRound, isPaused: "false" } },
+  }), { message: "ShowVoteResponse.rounds.nextRound.isPaused must be a boolean." });
+  assert.throws(() => ShowVoteResponse.decode({
+    ...show, candidates: [{ ...participant, isNominated: null }],
+  }), { message: "ShowVoteResponse.candidates[0].isNominated must be a boolean." });
+});
+
 test("getVoterPointHistory: decoder maps optional buckets and validates history items", () => {
   const decoded = VoterPointHistoryResponse.decode(pointHistory);
   assert.ok(decoded instanceof VoterPointHistoryResponse);
