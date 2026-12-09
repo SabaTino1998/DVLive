@@ -5,6 +5,18 @@ All notable changes to this DVLive integration kit are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-09
+
+### Added
+
+- New Edge Function, SDK, runner, and smoke mode `getVoterPointHistory` for a voter's credited point history (`additional` / `purchase`), with optional pagination. OpenAPI notes and Swagger links for the upstream web show engine were refreshed in the runner docs.
+- `getShowVote` current round now exposes optional `mostVotedOutcome` (`SAVED` or `ELIMINATED`) through the SDK decoder, public `Round` model, and runner.
+- Smoke tests can authenticate with a configured `USER_REF` by signing a short-lived app JWT from `APP_JWT_SECRET` (environment or `supabase/.env`), skipping the SmartUser login path when that flow is enough.
+
+### Changed
+
+- `getShowVote` no longer requires or maps an upstream `currency` field. Responses without currency decode successfully; `currency` is not part of the public `ShowVote` model.
+
 ## [1.0.0] - 2026-11-23 (Released)
 
 ### Added

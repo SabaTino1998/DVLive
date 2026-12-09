@@ -1,6 +1,6 @@
 # DVLive
 
-Project version: **0.1.0** — see [`VERSION`](VERSION), [`CHANGELOG.md`](CHANGELOG.md), and [`INTRODUCTION.md`](INTRODUCTION.md).
+Project version: **1.1.0** — see [`VERSION`](VERSION), [`CHANGELOG.md`](CHANGELOG.md), and [`INTRODUCTION.md`](INTRODUCTION.md).
 
 - `supabase/functions/_shared/dvlive-sdk/`: TypeScript package `@digitalvirgo/dvlive-api`, with typed responses and HTTP metadata.
 - `runner/`: original Node.js runner, client, configuration, and OpenAPI specification.
