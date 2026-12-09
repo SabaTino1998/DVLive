@@ -56,7 +56,7 @@ else:
     next_round={'currentRound':7,'startDay':'start','endDay':'end','name':'Round 7',
                 'mostVotedOutcome':'SAVED','isPaused':False,'openingVoteStartDate':None}
     candidate={'uuid':'choice','firstname':'First','lastname':'Last','status':'PRESENT'}
-    show={'name':'Show','startDate':'start','endDate':'end','round':None,'timezone':'Europe/Paris',
+    show={'name':'Show','startDate':'start','endDate':'end','timezone':'Europe/Paris',
           'rounds':{'currentRound':None,'nextRound':next_round},'candidates':[candidate]}
     show.pop(os.environ.get('MOCK_OMIT_SHOW_FIELD'), None)
     data={'ok':True,'data':show}

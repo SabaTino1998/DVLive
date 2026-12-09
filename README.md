@@ -64,7 +64,7 @@ the original HTTP status. Errors use `{ "ok": false, "error": { "message", "code
 | mode | Method | Query parameters besides `mode` | JSON body | Response |
 | --- | --- | --- | --- | --- |
 | `getShowVoteChoice` | GET | `uuid` | — | Participant, status, images, rounds |
-| `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, and current round with participants |
+| `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, round summaries, and candidates |
 | `getVoter` | GET | `showVoteUuid` | — | Voter, balance, fraud status |
 | `getVoterPointHistory` | GET | `showVoteUuid`, optional `type` (`additional` \| `purchase`), optional `page` | — | Credited point history (`additional`, `purchased`) |
 | `createVoter` | POST | `showVoteUuid` | Optional `email`, `phone` | Registration result |

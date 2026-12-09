@@ -8,7 +8,7 @@ void consumePackage;
 
 async function consumeNomination(api: ApiService) {
   const result = await api.getShowVote("show");
-  const isNominated: boolean | undefined = result.data.round?.choices[0]?.isNominated;
+  const isNominated: boolean | undefined = result.data.candidates?.[0]?.isNominated;
   return isNominated;
 }
 void consumeNomination;
@@ -19,7 +19,7 @@ async function consumeTimezone(api: ApiService): Promise<string> {
 void consumeTimezone;
 
 async function consumeMostVotedOutcome(api: ApiService): Promise<MostVotedOutcome | undefined> {
-  return (await api.getShowVote("show")).data.round?.mostVotedOutcome;
+  return (await api.getShowVote("show")).data.rounds?.currentRound?.mostVotedOutcome;
 }
 void consumeMostVotedOutcome;
 

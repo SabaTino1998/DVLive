@@ -10,33 +10,6 @@ function decodeMostVotedOutcome(value: unknown, path: string): MostVotedOutcome 
 }
 
 /** Decoded DV Live wire models. Each class owns its validation. */
-export class RoundResponse {
-  declare mostVotedOutcome?: MostVotedOutcome;
-
-  constructor(
-    readonly currentRound: number,
-    readonly startDay: string,
-    readonly endDay: string,
-    readonly name: string,
-    readonly choices: ChoiceResponse[],
-  ) {}
-
-  static decode(value: unknown, path = "RoundResponse"): RoundResponse {
-    const source = object(value, path);
-    const response = new RoundResponse(
-      integer(source.currentRound, `${path}.currentRound`),
-      string(source.startDay, `${path}.startDay`),
-      string(source.endDay, `${path}.endDay`),
-      string(source.name, `${path}.name`),
-      array(source.choices, ChoiceResponse.decode, `${path}.choices`),
-    );
-    if (source.mostVotedOutcome !== undefined) {
-      response.mostVotedOutcome = decodeMostVotedOutcome(source.mostVotedOutcome, `${path}.mostVotedOutcome`);
-    }
-    return response;
-  }
-}
-
 export class RoundSummaryResponse {
   constructor(
     readonly currentRound: number,
@@ -63,7 +36,6 @@ export class RoundSummaryResponse {
 }
 
 export class ShowVoteResponse {
-  declare round?: RoundResponse | null;
   declare rounds?: { currentRound: RoundSummaryResponse | null; nextRound: RoundSummaryResponse | null };
   declare candidates?: ChoiceResponse[];
 
@@ -82,7 +54,6 @@ export class ShowVoteResponse {
       string(source.startDate, `${path}.startDate`),
       string(source.endDate, `${path}.endDate`),
     );
-    if (source.round !== undefined) response.round = nullable(source.round, RoundResponse.decode, `${path}.round`);
     if (source.rounds !== undefined) {
       const rounds = object(source.rounds, `${path}.rounds`);
       response.rounds = {

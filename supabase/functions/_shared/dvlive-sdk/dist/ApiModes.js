@@ -16,7 +16,7 @@ export const API_MODES = {
     },
     [ApiModes.GetShowVote]: {
         method: "GET", params: ["uuid"], body: [],
-        description: "Returns the show name, timezone, dates, and current round with its participants and mostVotedOutcome when provided.",
+        description: "Returns show details, current and next round summaries, and candidates.",
         response: "ShowVote",
     },
     [ApiModes.CreateVoter]: {

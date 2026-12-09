@@ -24,7 +24,10 @@ export const show = {
   timezone: "Europe/Paris",
   startDate: "2026-09-01T18:00:00+02:00",
   endDate: "2099-12-31T23:59:59+01:00",
-  round: null,
+};
+export const roundSummary = {
+  currentRound: 7, startDay: "2027-01-18T08:00:00+02:00", endDay: "2027-01-21T23:59:00+02:00",
+  name: "Round 7", mostVotedOutcome: "SAVED", isPaused: false, openingVoteStartDate: null,
 };
 export const choice = { uuid: "choice", showVoteUuid: "show", firstname: "First", lastname: "Last", status: "ACTIVE", order: 1, isNominated: true, bio: null };
 export const voter = { uniqRef: "a/b", remainingPoints: 3, userFraudStatus: "CLEAN", balance: { standardPoint: 3 } };

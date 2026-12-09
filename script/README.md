@@ -119,7 +119,7 @@ node --test test-support/smartuser.test.mjs
 
 | Script | Mode | Controllo |
 | --- | --- | --- |
-| `smoke-get-show-vote.sh` | `getShowVote` | Nome, fuso orario IANA, date, round opzionale, riepiloghi `rounds.currentRound` e `rounds.nextRound`, array `candidates` |
+| `smoke-get-show-vote.sh` | `getShowVote` | Nome, fuso orario IANA, date, riepiloghi `rounds.currentRound` e `rounds.nextRound`, array `candidates` |
 | `smoke-get-show-vote-choice.sh` | `getShowVoteChoice` | UUID, show, nome, stato, ordine, saldo, punti rimanenti e date del round (oppure `round: null`) |
 | `smoke-get-voter.sh` | `getVoter` | Riferimento, punti, stato antifrode e saldo |
 | `smoke-get-voter-point-history.sh` | `getVoterPointHistory` | Storico punti accreditati (`additional` / `purchased`) |

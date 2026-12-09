@@ -102,7 +102,7 @@ export async function getCandidateDetail(
     api.getVoter({ showVoteUuid, userRef }),
     api.getShowVote(showVoteUuid),
   ]);
-  const round = show.data.round;
+  const round = show.data.rounds?.currentRound;
   return {
     ...choice,
     data: {

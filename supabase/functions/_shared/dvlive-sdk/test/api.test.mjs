@@ -4,7 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { ApiResponse, ShowVote, ShowVoteChoice, Voter, VoterPointHistory, CreateVoterResult, CastVoteResult, ApiService, ApiValidationError, ApiHttpError, ApiRequestError, ApiResponseError } from "../dist/index.js";
 
 const config = { environment: "STAG", headers: { Authorization: "Bearer test-token" } };
-import { show, choice, voter, operation, cases, requestBodies } from "./responses.fixture.mjs";
+import { show, roundSummary, choice, voter, operation, cases, requestBodies } from "./responses.fixture.mjs";
 
 for (const [method, args, path, payload] of cases) {
   test(`${method}: encoded path, typed data, HTTP status and headers`, async (t) => {
@@ -183,18 +183,14 @@ test("each endpoint maps only public response fields", async (t) => {
 
 test("nested mappings preserve nulls and absent optional fields and omit upstream extras", async (t) => {
   const nestedChoice = { uuid: "choice", firstname: "First", lastname: "Last", status: "PRESENT", bio: null };
-  const round = { currentRound: 1, startDay: "2026-01-01", endDay: "2026-01-02", name: "Round", choices: [nestedChoice] };
+  const rounds = { currentRound: null, nextRound: roundSummary };
   t.mock.method(globalThis, "fetch", async () => Response.json({
-    ...show, round: { ...round, upstreamOnly: true, choices: [{ ...nestedChoice, upstreamOnly: true }] },
+    ...show,
+    rounds: { ...rounds, upstreamOnly: true, nextRound: { ...roundSummary, upstreamOnly: true } },
+    candidates: [{ ...nestedChoice, upstreamOnly: true }],
   }));
-  assert.deepEqual(JSON.parse(JSON.stringify((await new ApiService(config).getShowVote("show")).data)), { ...show, round });
-
-  const { round: _round, ...showWithoutRound } = show;
-  for (const optional of [{}, { round: null }]) {
-    const payload = { ...showWithoutRound, ...optional };
-    t.mock.method(globalThis, "fetch", async () => Response.json(payload));
-    assert.deepEqual(JSON.parse(JSON.stringify((await new ApiService(config).getShowVote("show")).data)), payload);
-  }
+  assert.deepEqual(JSON.parse(JSON.stringify((await new ApiService(config).getShowVote("show")).data)),
+    { ...show, rounds, candidates: [nestedChoice] });
 
   const participant = { ...choice, eliminatedRound: { uuid: "round", round: 1 }, reintroducedRound: null };
   t.mock.method(globalThis, "fetch", async () => Response.json({
@@ -208,7 +204,7 @@ test("nested mappings preserve nulls and absent optional fields and omit upstrea
 });
 
 test("unmappable nested responses retain HTTP context in ApiResponseError", async (t) => {
-  const payload = { ...show, round: { choices: null } };
+  const payload = { ...show, candidates: null };
   t.mock.method(globalThis, "fetch", async () => Response.json(payload));
   await assert.rejects(new ApiService(config).getShowVote("show"), (error) => {
     assert.ok(error instanceof ApiResponseError);

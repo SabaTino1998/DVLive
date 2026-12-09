@@ -1,4 +1,4 @@
-import type { RoundResponse, RoundSummaryResponse, ShowVoteResponse } from "../responses/show-vote.ts";
+import type { RoundSummaryResponse, ShowVoteResponse } from "../responses/show-vote.ts";
 import { Choice } from "./show-vote-choice.ts";
 
 export enum MostVotedOutcome {
@@ -7,32 +7,6 @@ export enum MostVotedOutcome {
 }
 
 /** Public DTOs. Customize field names and transformations in fromResponse(). */
-export class Round {
-  declare readonly mostVotedOutcome?: MostVotedOutcome;
-
-  constructor(
-    readonly currentRound: number,
-    readonly startDay: string,
-    readonly endDay: string,
-    readonly name: string,
-    readonly choices: Choice[],
-    mostVotedOutcome?: MostVotedOutcome,
-  ) {
-    if (mostVotedOutcome !== undefined) this.mostVotedOutcome = mostVotedOutcome;
-  }
-
-  static fromResponse(response: RoundResponse): Round {
-    return new Round(
-      response.currentRound,
-      response.startDay,
-      response.endDay,
-      response.name,
-      response.choices.map(Choice.fromResponse),
-      response.mostVotedOutcome,
-    );
-  }
-}
-
 export class RoundSummary {
   constructor(
     readonly currentRound: number,
@@ -63,7 +37,6 @@ export interface ShowVoteRounds {
 }
 
 export class ShowVote {
-  declare readonly round?: Round | null;
   declare readonly rounds?: ShowVoteRounds;
   declare readonly candidates?: Choice[];
 
@@ -72,11 +45,9 @@ export class ShowVote {
     readonly timezone: string,
     readonly startDate: string,
     readonly endDate: string,
-    round?: Round | null,
     rounds?: ShowVoteRounds,
     candidates?: Choice[],
   ) {
-    if (round !== undefined) this.round = round;
     if (rounds !== undefined) this.rounds = rounds;
     if (candidates !== undefined) this.candidates = candidates;
   }
@@ -88,7 +59,6 @@ export class ShowVote {
       response.timezone,
       response.startDate,
       response.endDate,
-      response.round == null ? response.round : Round.fromResponse(response.round),
       rounds && {
         currentRound: rounds.currentRound && RoundSummary.fromResponse(rounds.currentRound),
         nextRound: rounds.nextRound && RoundSummary.fromResponse(rounds.nextRound),

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { create, getNumericDate } from '@jsr/zaubrik__djwt';
 import { edgeModule } from './load-edge.mjs';
-import { show } from '../supabase/functions/_shared/dvlive-sdk/test/responses.fixture.mjs';
+import { choice, roundSummary, show, voter } from '../supabase/functions/_shared/dvlive-sdk/test/responses.fixture.mjs';
 
 globalThis.Deno = { env: { get: () => undefined }, serve: () => {} };
 const { createHandler } = await import(await edgeModule('../supabase/functions/dvlive/index.ts'));
@@ -29,27 +29,44 @@ function quiet(t) {
   for (const method of ['log', 'debug', 'info', 'warn', 'error']) t.mock.method(console, method, () => {});
 }
 
-test('getShowVote includes the SDK round outcome, round summaries and candidates in the HTTP response', async t => {
+test('getShowVote exposes round summaries and candidates and ignores the legacy round', async t => {
   quiet(t);
   const candidates = [{ uuid: 'choice', firstname: 'First', lastname: 'Last', status: 'PRESENT' }];
-  const currentRound = { currentRound: 2, startDay: 'start', endDay: 'end', name: 'Week 2', mostVotedOutcome: 'ELIMINATED' };
-  const round = { ...currentRound, choices: candidates };
-  const rounds = { currentRound: { ...currentRound, isPaused: false, openingVoteStartDate: null }, nextRound: null };
-  const upstream = { ...show, round, rounds, candidates };
-  t.mock.method(globalThis, 'fetch', async () => Response.json(upstream));
+  const rounds = { currentRound: roundSummary, nextRound: null };
+  const expected = { ...show, rounds, candidates };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ ...expected, round: { choices: null } }));
   const handle = createHandler({
     env: name => ({ DVLIVE_ENV: 'STAG', DVLIVE_API_TOKEN_STAG: 'api-token', APP_JWT_SECRET: SECRET })[name],
   });
 
   const response = await handle(request());
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, data: upstream });
+  assert.deepEqual(await response.json(), { ok: true, data: expected });
 });
 
-test('getShowVote ignores upstream currency when the round has no most-voted outcome', async t => {
+test('getShowVoteChoice uses only the current round summary for its dates', async t => {
   quiet(t);
-  const round = { currentRound: 2, startDay: 'start', endDay: 'end', name: 'Week 2', choices: [] };
-  const expected = { ...show, round };
+  const handle = createHandler({
+    env: name => ({ DVLIVE_ENV: 'STAG', DVLIVE_API_TOKEN_STAG: 'api-token', APP_JWT_SECRET: SECRET })[name],
+  });
+  for (const currentRound of [roundSummary, null]) {
+    t.mock.method(globalThis, 'fetch', async url => {
+      if (url.pathname.endsWith('/show-vote-choice/choice')) return Response.json(choice);
+      if (url.pathname.includes('/voter/')) return Response.json(voter);
+      return Response.json({ ...show, rounds: { currentRound, nextRound: roundSummary } });
+    });
+    const response = await handle(new Request('http://edge.test/dvlive?mode=getShowVoteChoice&uuid=choice', {
+      headers: { Authorization: `Bearer ${jwt}` },
+    }));
+    assert.equal(response.status, 200);
+    const { data } = await response.json();
+    assert.deepEqual(data.round, currentRound ? { startDay: currentRound.startDay, endDay: currentRound.endDay } : null);
+  }
+});
+
+test('getShowVote ignores upstream currency when no round summary is available', async t => {
+  quiet(t);
+  const expected = { ...show, rounds: { currentRound: null, nextRound: null } };
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(expected));
   const handle = createHandler({
     env: name => ({ DVLIVE_ENV: 'STAG', DVLIVE_API_TOKEN_STAG: 'api-token', APP_JWT_SECRET: SECRET })[name],

@@ -153,18 +153,14 @@ Field names in the returned JSON are unchanged; additional upstream fields are o
 show's IANA time zone identifier, for example `Europe/Paris`. The SDK passes
 through the upstream value and preserves the offsets in the date strings.
 The public constructor accepts
-`new ShowVote(name, timezone, startDate, endDate, round?, rounds?, candidates?)`.
-
-`ShowVote.round.mostVotedOutcome` uses the public `MostVotedOutcome` enum
-(`SAVED` or `ELIMINATED`). The field is present when DV Live supplies it.
+`new ShowVote(name, timezone, startDate, endDate, rounds?, candidates?)`.
 
 `ShowVote.rounds` contains `currentRound` and `nextRound`, each a
 `RoundSummary` or `null`. Summaries include the round number, name, dates,
-`mostVotedOutcome`, `isPaused` and nullable `openingVoteStartDate`.
-`ShowVote.candidates` is a top-level array of the same `Choice` model used
-by `round.choices`. The SDK includes these fields when DV Live supplies them.
+`mostVotedOutcome` (`SAVED` or `ELIMINATED`), `isPaused` and nullable
+`openingVoteStartDate`. `ShowVote.candidates` is an array of `Choice` objects
+with optional `isNominated`. The SDK includes both fields when DV Live supplies them.
 
-`ShowVote.round.choices` exposes `isNominated?: boolean` on each `Choice`.
 `getShowVoteChoice` also exposes `isNominated?: boolean` on `ShowVoteChoice`;
 true and false are preserved, omission remains supported, and other types are rejected.
 When supplied, it must be a boolean; `true` and `false` are preserved, and an
@@ -217,7 +213,7 @@ runtime validation of raw JSON belongs to `Response.decode()`.
 
 Invalid successful responses reject with `ApiResponseError`, retaining the
 original body, status, and headers. Field decoding failures are available as
-`error.cause`, including paths such as `ShowVoteResponse.round.choices[0].uuid`.
+`error.cause`, including paths such as `ShowVoteResponse.candidates[0].uuid`.
 HTTP error responses bypass successful response decoding and keep their original
 payload. The transport's raw body text stays internal.
 

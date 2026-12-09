@@ -27,7 +27,7 @@ export const API_MODES: Readonly<Record<ApiModes, ApiModeDefinition>> = {
   },
   [ApiModes.GetShowVote]: {
     method: "GET", params: ["uuid"], body: [],
-    description: "Returns the show name, timezone, dates, and current round with its participants and mostVotedOutcome when provided.",
+    description: "Returns show details, current and next round summaries, and candidates.",
     response: "ShowVote",
   },
   [ApiModes.CreateVoter]: {

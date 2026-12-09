@@ -21,7 +21,7 @@ Identifiers must also be passed in the query string.
 
 | `mode` | Method | Query parameters besides `mode` | JSON body | Result |
 | --- | --- | --- | --- | --- |
-| `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, and current round with participants |
+| `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, round summaries, and candidates |
 | `getShowVoteChoice` | GET | `uuid` | — | Participant details, status, images, and rounds |
 | `getVoter` | GET | `showVoteUuid` | — | Voter details, balance, and fraud status |
 | `getVoterPointHistory` | GET | `showVoteUuid`; optional `type` (`additional` \| `purchase`), `page` | — | Credited point history |
@@ -186,7 +186,8 @@ Errors use `{ "ok": false, "error": { "message", "code", "details" } }`.
 
 The `getShowVote` response includes the show's IANA time zone identifier in
 `data.timezone`. Date strings retain their upstream offsets. When DV Live
-supplies `data.round.mostVotedOutcome`, its value is `SAVED` or `ELIMINATED`.
+supplies a summary in `data.rounds.currentRound` or `data.rounds.nextRound`,
+its `mostVotedOutcome` is `SAVED` or `ELIMINATED`.
 
 ```json
 {
@@ -196,14 +197,19 @@ supplies `data.round.mostVotedOutcome`, its value is `SAVED` or `ELIMINATED`.
     "timezone": "Europe/Paris",
     "startDate": "2026-09-01T18:00:00+02:00",
     "endDate": "2099-12-31T23:59:59+01:00",
-    "round": {
-      "currentRound": 2,
-      "startDay": "2026-10-01T02:00:00+02:00",
-      "endDay": "2026-11-30T00:59:00+01:00",
-      "name": "Week 2",
-      "mostVotedOutcome": "SAVED",
-      "choices": []
-    }
+    "rounds": {
+      "currentRound": {
+        "currentRound": 2,
+        "startDay": "2026-10-01T02:00:00+02:00",
+        "endDay": "2026-11-30T00:59:00+01:00",
+        "name": "Week 2",
+        "mostVotedOutcome": "SAVED",
+        "isPaused": false,
+        "openingVoteStartDate": null
+      },
+      "nextRound": null
+    },
+    "candidates": []
   }
 }
 ```
