@@ -36,7 +36,8 @@ function HomeContent() {
     return () => { current = false; };
   }, [token, attempt]);
   const retry = () => setAttempt(value => value + 1);
-  const choices = show?.round?.choices ?? [];
+  const currentRound = show?.rounds?.currentRound;
+  const choices = show?.candidates ?? [];
   const matchesFilter = (choice: Choice, value: string) => value === 'ALL' || (value === 'NOMINATED' ? choice.isNominated === true : choice.status === value);
   const filtered = choices.filter(choice => matchesFilter(choice, filter) && `${choice.firstname} ${choice.lastname}`.toLocaleLowerCase('en').includes(search.toLocaleLowerCase('en')));
   const columns = width >= 1150 ? 4 : width >= 800 ? 3 : width >= 500 ? 2 : 1;
@@ -63,8 +64,8 @@ function HomeContent() {
       </View>
       <View style={[h.roundCard, { width: wide ? 310 : '100%' }]}>
         <Eyebrow>CURRENT ROUND</Eyebrow>
-        <Text style={h.roundTitle}>{show?.round ? `Round ${show.round.currentRound}` : busy ? 'Loading…' : 'No active round'}</Text>
-        {!!show?.round?.name && <Text style={s.muted}>{show.round.name}</Text>}
+        <Text style={h.roundTitle}>{currentRound ? `Round ${currentRound.currentRound}` : busy ? 'Loading…' : 'No active round'}</Text>
+        {!!currentRound?.name && <Text style={s.muted}>{currentRound.name}</Text>}
         <Text style={s.muted}>{choices.length} {choices.length === 1 ? 'choice' : 'choices'}</Text>
       </View>
     </View>
@@ -92,7 +93,7 @@ function HomeContent() {
         </View>
       </Pressable>)}
     </View> : <View style={h.empty}>
-      <Text style={h.emptyTitle}>{search || filter !== 'ALL' ? 'No matching choices.' : show?.round ? 'No choices in this round.' : 'No round available.'}</Text>
+      <Text style={h.emptyTitle}>{search || filter !== 'ALL' ? 'No matching choices.' : currentRound ? 'No choices in this round.' : 'No round available.'}</Text>
       <Text style={s.muted}>{search || filter !== 'ALL' ? 'Try another name or change the filter.' : 'Refresh to check for updates.'}</Text>
       {(search || filter !== 'ALL') && <Action secondary onPress={() => { setSearch(''); setFilter('ALL'); }}>Show all choices</Action>}
     </View>}

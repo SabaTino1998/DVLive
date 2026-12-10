@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { create, getNumericDate } from '@jsr/zaubrik__djwt';
 import { edgeModule } from './load-edge.mjs';
-import { show } from '../supabase/functions/_shared/dvlive-sdk/test/responses.fixture.mjs';
+import { choice, roundSummary, show } from '../supabase/functions/_shared/dvlive-sdk/test/responses.fixture.mjs';
 
 globalThis.Deno = { env: { get: () => undefined }, serve: () => {} };
 const { createHandler } = await import(await edgeModule('../supabase/functions/dvlive/index.ts'));
@@ -29,24 +29,39 @@ function quiet(t) {
   for (const method of ['log', 'debug', 'info', 'warn', 'error']) t.mock.method(console, method, () => {});
 }
 
-test('getShowVote includes the SDK round outcome in the HTTP response', async t => {
+test('getShowVote exposes round summaries and candidates and ignores the legacy round', async t => {
   quiet(t);
-  const round = { currentRound: 2, startDay: 'start', endDay: 'end', name: 'Week 2', choices: [], mostVotedOutcome: 'ELIMINATED' };
-  const upstream = { ...show, round };
-  t.mock.method(globalThis, 'fetch', async () => Response.json(upstream));
+  const candidates = [{ uuid: 'choice', firstname: 'First', lastname: 'Last', status: 'PRESENT' }];
+  const rounds = { currentRound: roundSummary, nextRound: null };
+  const expected = { ...show, rounds, candidates };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ ...expected, round: { choices: null } }));
   const handle = createHandler({
     env: name => ({ DVLIVE_ENV: 'STAG', DVLIVE_API_TOKEN_STAG: 'api-token', APP_JWT_SECRET: SECRET })[name],
   });
 
   const response = await handle(request());
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, data: upstream });
+  assert.deepEqual(await response.json(), { ok: true, data: expected });
 });
 
-test('getShowVote ignores upstream currency when the round has no most-voted outcome', async t => {
+test('getShowVoteChoice returns the candidate with a single upstream request', async t => {
   quiet(t);
-  const round = { currentRound: 2, startDay: 'start', endDay: 'end', name: 'Week 2', choices: [] };
-  const expected = { ...show, round };
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(choice));
+  const handle = createHandler({
+    env: name => ({ DVLIVE_ENV: 'STAG', DVLIVE_API_TOKEN_STAG: 'api-token', APP_JWT_SECRET: SECRET })[name],
+  });
+  const response = await handle(new Request('http://edge.test/dvlive?mode=getShowVoteChoice&uuid=choice', {
+    headers: { Authorization: `Bearer ${jwt}` },
+  }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, data: choice });
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.calls[0].arguments[0].pathname, '/show-vote-choice/choice');
+});
+
+test('getShowVote ignores upstream currency when no round summary is available', async t => {
+  quiet(t);
+  const expected = { ...show, rounds: { currentRound: null, nextRound: null } };
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(expected));
   const handle = createHandler({
     env: name => ({ DVLIVE_ENV: 'STAG', DVLIVE_API_TOKEN_STAG: 'api-token', APP_JWT_SECRET: SECRET })[name],

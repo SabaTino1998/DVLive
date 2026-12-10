@@ -1,45 +1,4 @@
 /** Public DTOs. Customize field names and transformations in fromResponse(). */
-export class OperationResult {
-    status;
-    code;
-    message;
-    constructor(status, code, message) {
-        this.status = status;
-        this.code = code;
-        this.message = message;
-    }
-    static fromResponse(response) {
-        return new OperationResult(response.status, response.code, response.message);
-    }
-}
-export class CreateVoterResult {
-    status;
-    code;
-    message;
-    constructor(status, code, message) {
-        this.status = status;
-        this.code = code;
-        this.message = message;
-    }
-    static fromResponse(response) {
-        return new CreateVoterResult(response.status, response.code, response.message);
-    }
-}
-export class CastVoteResult {
-    status;
-    code;
-    message;
-    nbVoteRemaining;
-    constructor(status, code, message, nbVoteRemaining) {
-        this.status = status;
-        this.code = code;
-        this.message = message;
-        this.nbVoteRemaining = nbVoteRemaining;
-    }
-    static fromResponse(response) {
-        return new CastVoteResult(response.status, response.code, response.message, response.nbVoteRemaining);
-    }
-}
 export class VoterBalance {
     constructor(standardPoint, additionalPoint, purchasedPoint) {
         if (standardPoint !== undefined)

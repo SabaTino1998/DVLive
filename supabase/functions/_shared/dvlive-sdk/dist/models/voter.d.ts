@@ -1,28 +1,6 @@
-import type { CastVoteResponse, CreateVoterResponse, GetVoterResponse, VoterBalanceResponse, VoterPointHistoryItemResponse, VoterPointHistoryResponse } from "../responses/voter.ts";
+import type { GetVoterResponse, VoterBalanceResponse, VoterPointHistoryItemResponse, VoterPointHistoryResponse } from "../responses/voter.ts";
 export type UserFraudStatus = "CLEAN" | "SUSPICIOUS" | "BLOCKED" | "VERIFIED";
 /** Public DTOs. Customize field names and transformations in fromResponse(). */
-export declare class OperationResult {
-    readonly status: "success" | "error";
-    readonly code: number;
-    readonly message: string;
-    constructor(status: "success" | "error", code: number, message: string);
-    static fromResponse(response: CreateVoterResponse | CastVoteResponse): OperationResult;
-}
-export declare class CreateVoterResult {
-    readonly status: "success";
-    readonly code: number;
-    readonly message: string;
-    constructor(status: "success", code: number, message: string);
-    static fromResponse(response: CreateVoterResponse): CreateVoterResult;
-}
-export declare class CastVoteResult {
-    readonly status: "success";
-    readonly code: number;
-    readonly message: string;
-    readonly nbVoteRemaining: number;
-    constructor(status: "success", code: number, message: string, nbVoteRemaining: number);
-    static fromResponse(response: CastVoteResponse): CastVoteResult;
-}
 export declare class VoterBalance {
     readonly standardPoint?: number;
     readonly additionalPoint?: number;

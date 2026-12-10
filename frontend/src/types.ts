@@ -8,9 +8,14 @@ export interface ChoiceDetail extends Choice {
   eliminatedRound?: { uuid: string; round: number } | null;
   reintroducedRound?: { uuid: string; round: number } | null;
 }
+interface RoundSummary {
+  currentRound: number; name: string; startDay: string; endDay: string;
+  mostVotedOutcome: 'SAVED' | 'ELIMINATED'; isPaused: boolean; openingVoteStartDate: string | null;
+}
 export interface Show {
   name: string; timezone: string; startDate: string; endDate: string;
-  round?: { currentRound: number; name: string; startDay: string; endDay: string; choices: Choice[] } | null;
+  rounds?: { currentRound: RoundSummary | null; nextRound: RoundSummary | null };
+  candidates?: Choice[];
 }
 export interface Voter {
   remainingPoints: number;
