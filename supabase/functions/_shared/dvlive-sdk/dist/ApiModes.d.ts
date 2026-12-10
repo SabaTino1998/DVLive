@@ -2,10 +2,8 @@
 export declare enum ApiModes {
     GetShowVoteChoice = "getShowVoteChoice",
     GetShowVote = "getShowVote",
-    CreateVoter = "createVoter",
     GetVoter = "getVoter",
-    GetVoterPointHistory = "getVoterPointHistory",
-    CastVote = "castVote"
+    GetVoterPointHistory = "getVoterPointHistory"
 }
 export interface ApiModeDefinition {
     readonly method: "GET" | "POST";

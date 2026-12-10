@@ -8,11 +8,6 @@ function decodeUserFraudStatus(value, path) {
         default: throw new TypeError(`${path} must be a supported voter fraud status.`);
     }
 }
-function decodeSuccess(value, path) {
-    if (value !== "success")
-        throw new TypeError(`${path} must be success.`);
-    return value;
-}
 /** Decoded DV Live wire models. Each class owns its validation. */
 export class VoterBalanceResponse {
     static decode(value, path = "VoterBalanceResponse") {
@@ -45,21 +40,6 @@ export class GetVoterResponse {
             response.email = nullable(source.email, string, `${path}.email`);
         if (source.phone !== undefined)
             response.phone = nullable(source.phone, string, `${path}.phone`);
-        return response;
-    }
-}
-export class CreateVoterResponse {
-    status;
-    code;
-    message;
-    constructor(status, code, message) {
-        this.status = status;
-        this.code = code;
-        this.message = message;
-    }
-    static decode(value, path = "CreateVoterResponse") {
-        const source = object(value, path);
-        const response = new CreateVoterResponse(decodeSuccess(source.status, `${path}.status`), integer(source.code, `${path}.code`), string(source.message, `${path}.message`));
         return response;
     }
 }
@@ -98,23 +78,6 @@ export class VoterPointHistoryResponse {
         if (source.purchased !== undefined) {
             response.purchased = decodePointHistoryItems(source.purchased, `${path}.purchased`);
         }
-        return response;
-    }
-}
-export class CastVoteResponse {
-    status;
-    code;
-    message;
-    nbVoteRemaining;
-    constructor(status, code, message, nbVoteRemaining) {
-        this.status = status;
-        this.code = code;
-        this.message = message;
-        this.nbVoteRemaining = nbVoteRemaining;
-    }
-    static decode(value, path = "CastVoteResponse") {
-        const source = object(value, path);
-        const response = new CastVoteResponse(decodeSuccess(source.status, `${path}.status`), integer(source.code, `${path}.code`), string(source.message, `${path}.message`), integer(source.nbVoteRemaining, `${path}.nbVoteRemaining`));
         return response;
     }
 }

@@ -9,11 +9,6 @@ function decodeUserFraudStatus(value: unknown, path: string): UserFraudStatusRes
   }
 }
 
-function decodeSuccess(value: unknown, path: string): "success" {
-  if (value !== "success") throw new TypeError(`${path} must be success.`);
-  return value;
-}
-
 /** Decoded DV Live wire models. Each class owns its validation. */
 export class VoterBalanceResponse {
   declare standardPoint?: number;
@@ -51,44 +46,6 @@ export class GetVoterResponse {
     );
     if (source.email !== undefined) response.email = nullable(source.email, string, `${path}.email`);
     if (source.phone !== undefined) response.phone = nullable(source.phone, string, `${path}.phone`);
-    return response;
-  }
-}
-
-export class CreateVoterResponse {
-  constructor(
-    readonly status: "success",
-    readonly code: number,
-    readonly message: string,
-  ) {}
-
-  static decode(value: unknown, path = "CreateVoterResponse"): CreateVoterResponse {
-    const source = object(value, path);
-    const response = new CreateVoterResponse(
-      decodeSuccess(source.status, `${path}.status`),
-      integer(source.code, `${path}.code`),
-      string(source.message, `${path}.message`),
-    );
-    return response;
-  }
-}
-
-export class CastVoteResponse {
-  constructor(
-    readonly status: "success",
-    readonly code: number,
-    readonly message: string,
-    readonly nbVoteRemaining: number,
-  ) {}
-
-  static decode(value: unknown, path = "CastVoteResponse"): CastVoteResponse {
-    const source = object(value, path);
-    const response = new CastVoteResponse(
-      decodeSuccess(source.status, `${path}.status`),
-      integer(source.code, `${path}.code`),
-      string(source.message, `${path}.message`),
-      integer(source.nbVoteRemaining, `${path}.nbVoteRemaining`),
-    );
     return response;
   }
 }

@@ -1,13 +1,13 @@
 import { ShowVoteResponse } from "./responses/show-vote.js";
 import { ShowVoteChoiceResponse } from "./responses/show-vote-choice.js";
-import { GetVoterResponse, CreateVoterResponse, CastVoteResponse, VoterPointHistoryResponse } from "./responses/voter.js";
+import { GetVoterResponse, VoterPointHistoryResponse } from "./responses/voter.js";
 import { ApiHttpError, ApiRequestError, ApiResponseError } from "./ApiErrors.js";
 import { resolveBaseUrl } from "./environment.js";
 import { ApiResponse } from "./models/api-response.js";
 import { ShowVote } from "./models/show-vote.js";
 import { ShowVoteChoice } from "./models/show-vote-choice.js";
-import { CastVoteResult, CreateVoterResult, Voter, VoterPointHistory } from "./models/voter.js";
-import { GetVoterRequest, GetVoterPointHistoryRequest, CastVoteRequest, CreateVoterRequest, CreateVoterBody, CastVoteBody, } from "./requests/voter.js";
+import { Voter, VoterPointHistory } from "./models/voter.js";
+import { GetVoterRequest, GetVoterPointHistoryRequest, } from "./requests/voter.js";
 import { GetShowVoteRequest } from "./requests/show-vote.js";
 import { GetShowVoteChoiceRequest } from "./requests/show-vote-choice.js";
 import { DvLiveLogger } from "./logger.js";
@@ -27,7 +27,7 @@ export class ApiService {
     }
     async getShowVote(uuid) {
         const request = new GetShowVoteRequest(uuid);
-        const response = await this.request("getShowVote", "GET", `/show-vote/${encodeURIComponent(request.uuid)}`);
+        const response = await this.request("getShowVote", `/show-vote/${encodeURIComponent(request.uuid)}`);
         try {
             const decoded = ShowVoteResponse.decode(response.data);
             return new ApiResponse(ShowVote.fromResponse(decoded), response.status, response.headers);
@@ -39,7 +39,7 @@ export class ApiService {
     }
     async getShowVoteChoice(uuid) {
         const request = new GetShowVoteChoiceRequest(uuid);
-        const response = await this.request("getShowVoteChoice", "GET", `/show-vote-choice/${encodeURIComponent(request.uuid)}`);
+        const response = await this.request("getShowVoteChoice", `/show-vote-choice/${encodeURIComponent(request.uuid)}`);
         try {
             const decoded = ShowVoteChoiceResponse.decode(response.data);
             return new ApiResponse(ShowVoteChoice.fromResponse(decoded), response.status, response.headers);
@@ -49,22 +49,9 @@ export class ApiService {
             throw new ApiResponseError(response, response.bodyText, cause);
         }
     }
-    async createVoter(...args) {
-        const [input, ...body] = args;
-        const request = new CreateVoterRequest(input?.showVoteUuid, CreateVoterBody.decode(body.length === 0 ? input : body[0]));
-        const response = await this.request("createVoter", "POST", this.voterPath(request.showVoteUuid), request.body);
-        try {
-            const decoded = CreateVoterResponse.decode(response.data);
-            return new ApiResponse(CreateVoterResult.fromResponse(decoded), response.status, response.headers);
-        }
-        catch (cause) {
-            this.logger.write("WARNING", "Response decoding failed", { operation: "createVoter", status: response.status });
-            throw new ApiResponseError(response, response.bodyText, cause);
-        }
-    }
     async getVoter(input) {
         const request = new GetVoterRequest(input?.showVoteUuid, input?.userRef);
-        const response = await this.request("getVoter", "GET", `${this.voterPath(request.showVoteUuid)}/${encodeURIComponent(request.userRef)}`);
+        const response = await this.request("getVoter", `${this.voterPath(request.showVoteUuid)}/${encodeURIComponent(request.userRef)}`);
         try {
             const decoded = GetVoterResponse.decode(response.data);
             return new ApiResponse(Voter.fromResponse(decoded), response.status, response.headers);
@@ -81,7 +68,7 @@ export class ApiService {
             query.type = request.type;
         if (request.page !== undefined)
             query.page = String(request.page);
-        const response = await this.request("getVoterPointHistory", "GET", `${this.voterPath(request.showVoteUuid)}/${encodeURIComponent(request.userRef)}/point-history`, undefined, query);
+        const response = await this.request("getVoterPointHistory", `${this.voterPath(request.showVoteUuid)}/${encodeURIComponent(request.userRef)}/point-history`, query);
         try {
             const decoded = VoterPointHistoryResponse.decode(response.data);
             return new ApiResponse(VoterPointHistory.fromResponse(decoded), response.status, response.headers);
@@ -91,30 +78,13 @@ export class ApiService {
             throw new ApiResponseError(response, response.bodyText, cause);
         }
     }
-    async castVote(...args) {
-        const [input, ...body] = args;
-        const request = new CastVoteRequest(input?.showVoteUuid, input?.userRef, CastVoteBody.decode(body.length === 0 ? input : body[0]));
-        const response = await this.request("castVote", "POST", `${this.voterPath(request.showVoteUuid)}/${encodeURIComponent(request.userRef)}/vote`, request.body);
-        try {
-            const decoded = CastVoteResponse.decode(response.data);
-            return new ApiResponse(CastVoteResult.fromResponse(decoded), response.status, response.headers);
-        }
-        catch (cause) {
-            this.logger.write("WARNING", "Response decoding failed", { operation: "castVote", status: response.status });
-            throw new ApiResponseError(response, response.bodyText, cause);
-        }
-    }
     voterPath(showVoteUuid) {
         return `/show-vote/${encodeURIComponent(showVoteUuid)}/voter`;
     }
-    async request(operation, method, path, body, query) {
+    async request(operation, path, query) {
         const extra = typeof this.extraHeaders === "function" ? this.extraHeaders() : this.extraHeaders;
-        const headers = new Headers({
-            Accept: "application/json",
-            ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-        });
+        const headers = new Headers({ Accept: "application/json" });
         new Headers(extra).forEach((value, key) => headers.set(key, value));
-        const requestBody = body === undefined ? undefined : JSON.stringify(body);
         const signal = AbortSignal.timeout(this.timeoutMs);
         const started = Date.now();
         const secrets = [];
@@ -133,14 +103,14 @@ export class ApiService {
             }
         }
         const urlForLogs = url.href.replace(/(\/voter\/)[^/?#]+/, "$1[REDACTED]");
-        const context = { operation, method, url: urlForLogs };
+        const context = { operation, method: "GET", url: urlForLogs };
         this.logger.write("INFO", "Request started", context, secrets);
-        this.logger.write("DEBUG", "Request details", { ...context, body }, secrets);
+        this.logger.write("DEBUG", "Request details", context, secrets);
         let response;
         let text;
         try {
             response = await fetch(url, {
-                method, headers, body: requestBody, signal, redirect: "error",
+                method: "GET", headers, signal, redirect: "error",
             });
             // Keep body reading inside the timeout/network boundary as well.
             text = await response.text();

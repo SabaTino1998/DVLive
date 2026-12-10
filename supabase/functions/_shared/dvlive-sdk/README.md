@@ -1,6 +1,6 @@
 # @digitalvirgo/dvlive-api
 
-TypeScript SDK for the six DV Live voting endpoints. Uses standard `fetch` and
+TypeScript SDK for the four DV Live read endpoints. Uses standard `fetch` and
 returns mapped data together with the original HTTP status and response headers.
 No runtime dependencies, Deno globals, server configuration, or injected HTTP client.
 Node.js >=18 or a compatible fetch runtime (including Supabase/Deno) is required.
@@ -26,8 +26,7 @@ console.log(result.headers.get("x-request-id"));
 ```
 
 `headers` accepts a static record or a synchronous callback evaluated for every
-request. The SDK provides `Accept: application/json` and, for JSON bodies,
-`Content-Type: application/json`; supplied headers override these defaults.
+request. The SDK sets `Accept: application/json`. Supplied headers can override it.
 `environment` is required and accepts exactly `"DEV"`, `"STAG"` or `"PROD"` (case-sensitive).
 The SDK selects the base URL internally; callers do not configure a URL:
 
@@ -85,17 +84,14 @@ class ApiResponse<T> {
 | `getShowVoteChoice(uuid)` | UUID string | `ShowVoteChoice` |
 | `getVoter(input)` | `GetVoterInput` | `Voter` |
 | `getVoterPointHistory(input)` | `GetVoterPointHistoryInput` | `VoterPointHistory` |
-| `createVoter(input)` | `CreateVoterInput` | `CreateVoterResult` |
-| `castVote(input)` | `CastVoteInput` | `CastVoteResult` |
 
-`ApiResult` is the exported union of all six operation result models. Dispatchers
+`ApiResult` is the exported union of all four operation result models. Dispatchers
 that support multiple modes can return `ApiResponse<ApiResult>`; individual SDK
 methods retain their specific model return types.
 
 ### Plain typed inputs
 
-Call methods with strings or plain objects. No request or body classes need to be
-imported. The SDK constructs and validates its internal requests before accessing
+Call methods with strings or plain objects. The SDK constructs and validates its internal requests before accessing
 credentials or making an HTTP call:
 
 ```ts
@@ -103,51 +99,18 @@ await api.getShowVote(showUuid);
 await api.getShowVoteChoice(choiceUuid);
 await api.getVoter({ showVoteUuid: showUuid, userRef });
 await api.getVoterPointHistory({ showVoteUuid: showUuid, userRef, type: "additional", page: 1 });
-await api.createVoter({ showVoteUuid: showUuid, uniqRef: userRef });
-await api.castVote({
-  showVoteUuid: showUuid,
-  userRef,
-  votes: [{ choiceUuid, nbVotes: 1 }],
-});
 ```
 
-`GetVoterInput`, `CreateVoterInput`, `CastVoteInput`, and
-`CastVoteChoiceInput` are optional type-only imports for consumer annotations.
-Their definitions live beside the corresponding request classes in
-`src/requests/voter.ts`; ordinary calls infer the types.
-
-### Raw JSON from HTTP adapters
-
-POST methods also accept a separate raw body as a second argument, keeping
-untrusted JSON validation inside the SDK without exposing decoders:
-
-```ts
-const body: unknown = await request.json();
-const result = await api.castVote({ showVoteUuid, userRef }, body);
-// Also supported:
-await api.createVoter({ showVoteUuid }, body);
-```
-
-The one-argument form takes the flat typed input; the two-argument form
-takes route parameters and raw JSON. Supplying `undefined` as the second argument
-is an invalid body, not a request to fall back to the first argument.
-
-The SDK selects known body fields explicitly and ignores extra properties,
-including extra fields in individual votes. Route values come from the first
-argument and cannot be overridden by JSON body fields. Only selected body fields
-are serialized to upstream POST JSON; route parameters stay in the URL.
-Caller inputs are not mutated. Internal validated requests and bodies are frozen,
-with copied vote arrays, to preserve the values used by the HTTP call.
+`GetVoterInput` and `GetVoterPointHistoryInput` are available as type-only
+imports. Their definitions live in `src/requests/voter.ts`.
 
 The package root exports the service, configuration and input types, public model
-classes, field types, errors, and mode/catalog utilities. Request classes, body
-classes, decoders, wire responses, and helpers remain internal. No separate Edge
+classes, field types, errors, and mode/catalog utilities. Request classes, decoders, wire responses, and helpers remain internal. No separate Edge
 entrypoint is needed; HTTP adapters use the same public service methods.
 
-The public DTOs are `ShowVote`, `ShowVoteChoice`, `Voter`, `CreateVoterResult`,
-and `CastVoteResult`. Previous public `*Response` names have been
-removed rather than retained as aliases. The mode catalog now reports DTO names.
-Field names in the returned JSON are unchanged; additional upstream fields are omitted.
+The public DTOs are `ShowVote`, `ShowVoteChoice`, `Voter`, and `VoterPointHistory`.
+The mode catalog reports their names. The SDK omits additional upstream fields
+from the returned models.
 
 `getShowVote` exposes `ShowVote.timezone` as a required string containing the
 show's IANA time zone identifier, for example `Europe/Paris`. The SDK passes
@@ -221,23 +184,15 @@ The Edge Function serializes `result.data`, so changes to model fields and
 `fromResponse()` also change its public JSON response. Properties are instance
 data; static methods and class prototypes are not included in the serialized JSON.
 
-Internal request and body constructors validate path values, optional strings,
-nullable phone values, acquisition types, and positive integer counts. Votes
-require a non-empty array with valid choice identifiers and counts. Input
-validation failures reject the service promise with `ApiValidationError` before
-credentials or HTTP calls. Missing, blank, and dot-segment path values are rejected.
-Optional fields remain optional; constraints such as lengths and phone formatting
-remain with the upstream API.
-
-HTTP status codes are preserved. The OpenAPI documents 200 for GET and 201 for
-POST, but the SDK also preserves other successful statuses returned by the server.
+Internal request constructors validate path values, point history types, and page
+numbers. Invalid inputs reject the service promise with `ApiValidationError`
+before credential lookup or an HTTP call. The SDK preserves upstream HTTP status codes.
 
 ## Mode enum, parsing and catalog
 
 The SDK exports `ApiModes` (a string enum), `parseMode`, `getModeCatalog`, and
-`API_MODES`. Query values remain `getShowVote`, `getShowVoteChoice`, `getVoter`,
-`getVoterPointHistory`, `createVoter` and `castVote`. Enum members use PascalCase, for example
-`ApiModes.GetShowVote` and `ApiModes.CastVote`.
+`API_MODES`. The query values are `getShowVote`, `getShowVoteChoice`, `getVoter`,
+and `getVoterPointHistory`. Enum members use PascalCase, such as `ApiModes.GetShowVote`.
 
 ```ts
 import { ApiModes, parseMode } from "@digitalvirgo/dvlive-api";
@@ -263,8 +218,7 @@ the same catalog rather than throwing or silently choosing an operation.
 
 The catalog contains `name`, an English description, and `modes`, keyed by enum
 values. Every definition includes the HTTP method, English description, required
-query parameters (`params`), supported JSON fields (`body`), required JSON fields
-when applicable (`requiredBody`), and the response interface name (`response`).
+query parameters (`params`), an empty `body` array, and the response model name (`response`).
 `getModeCatalog()` returns this catalog directly; `API_MODES` is the typed registry
 used by the Edge Function to select the HTTP method and expose the catalog. Mode metadata lives
 only in the SDK.
@@ -283,7 +237,7 @@ try {
   await api.getVoter({ showVoteUuid: showUuid, userRef });
 } catch (error) {
   if (error instanceof ApiValidationError) {
-    console.log(error.message); // Invalid request parameter or body; no HTTP request was sent.
+    console.log(error.message); // Invalid request parameter; no HTTP request was sent.
   } else if (error instanceof ApiHttpError) {
     console.log(error.status, error.statusText);
     console.log(error.document); // Parsed JSON, when available; can be null.
@@ -338,7 +292,7 @@ The public `LogLevel` type is available for application annotations.
 - `WARNING`: HTTP failures, network errors, timeouts, invalid JSON and response decoding failures.
 - `INFO`: includes WARNING, plus request start, operation, method, sanitized URL,
   HTTP status and duration in milliseconds.
-- `DEBUG`: includes INFO, plus sanitized request and parsed response bodies.
+- `DEBUG`: includes INFO, plus sanitized response details.
 
 Output uses `console.warn`, `console.info`, and `console.debug`, prefixed with
 `[DVLive][LEVEL]`. Logs appear in the runtime executing the SDK: the terminal
@@ -383,10 +337,9 @@ The SDK validates supported environments and selects the upstream base URL.
 Missing or invalid environment returns HTTP 500; the catalog remains available.
 The SDK does not read `.env` or cache authentication.
 
-The Edge Function handles HTTP method, query and header extraction, content type
-and JSON parsing, then passes path values and raw JSON to the SDK service. Its HTTP query parameters
-and POST body format remain unchanged. Request parameter and body validation is owned by the SDK; the Edge Function
-converts `ApiValidationError` to HTTP 400.
+The Edge Function checks the HTTP method and extracts query parameters and
+authentication headers. The SDK validates the operation parameters, and the
+Edge Function converts `ApiValidationError` to HTTP 400.
 
 The Edge Function serializes the mapped `result.data` with `result.status`.
 The SDK's response wrapper is not exposed in

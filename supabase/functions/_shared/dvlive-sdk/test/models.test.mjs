@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   ApiResponse, ShowVote, RoundSummary, Choice, ShowVoteChoice, EliminatedRound, ReintroducedRound,
-  Voter, VoterBalance, VoterPointHistory, CreateVoterResult, CastVoteResult,
+  Voter, VoterBalance, VoterPointHistory,
 } from "@digitalvirgo/dvlive-api";
 import { VoterPointHistoryResponse } from "../dist/responses/voter.js";
 import { cases, show, roundSummary, choice, voter } from "./responses.fixture.mjs";
@@ -10,7 +10,6 @@ import { cases, show, roundSummary, choice, voter } from "./responses.fixture.mj
 for (const [method, Model, decode] of [
   ["getShowVote", ShowVote], ["getShowVoteChoice", ShowVoteChoice], ["getVoter", Voter],
   ["getVoterPointHistory", VoterPointHistory, VoterPointHistoryResponse],
-  ["createVoter", CreateVoterResult], ["castVote", CastVoteResult],
 ]) {
   test(`${method}: model factory selects fields without modifying the response`, () => {
     const payload = cases.find(([name]) => name === method)[3];

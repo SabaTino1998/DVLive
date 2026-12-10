@@ -8,9 +8,6 @@ export { ShowVote, RoundSummary, MostVotedOutcome, type ShowVoteRounds } from ".
 export { type ChoiceStatus, Choice, ShowVoteChoice, EliminatedRound, ReintroducedRound } from "./models/show-vote-choice.ts";
 export {
   type UserFraudStatus,
-  OperationResult,
-  CreateVoterResult,
-  CastVoteResult,
   VoterBalance,
   Voter,
   VoterPointHistory,
@@ -20,9 +17,6 @@ export type {
   GetVoterInput,
   GetVoterPointHistoryInput,
   VoterPointHistoryType,
-  CreateVoterInput,
-  CastVoteInput,
-  CastVoteChoiceInput,
 } from "./requests/voter.ts";
 export { ApiModes, API_MODES, parseMode, getModeCatalog } from "./ApiModes.ts";
 export type { ApiModeDefinition, ModeCatalog, ModeParseResult } from "./ApiModes.ts";

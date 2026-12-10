@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { ApiService, ApiResponseError, MostVotedOutcome } from "@digitalvirgo/dvlive-api";
 import { ShowVoteResponse } from "../dist/responses/show-vote.js";
 import { ChoiceResponse, ShowVoteChoiceResponse } from "../dist/responses/show-vote-choice.js";
-import { GetVoterResponse, CreateVoterResponse, CastVoteResponse, VoterPointHistoryResponse } from "../dist/responses/voter.js";
+import { GetVoterResponse, VoterPointHistoryResponse } from "../dist/responses/voter.js";
 import { cases, show, roundSummary, choice, voter, pointHistory } from "./responses.fixture.mjs";
 
 const specification = JSON.parse(await readFile(new URL("../../../../../runner/openapi.json", import.meta.url), "utf8"));
@@ -82,15 +82,13 @@ const endpoints = [
   ["getShowVote", ShowVoteResponse, "ShowVoteResponse"],
   ["getShowVoteChoice", ShowVoteChoiceResponse, "ShowVoteChoiceResponse"],
   ["getVoter", GetVoterResponse, "GetVoterResponse"],
-  ["createVoter", CreateVoterResponse, "OperationResult"],
-  ["castVote", CastVoteResponse, "OperationResult"],
 ];
 
 for (const [method, ResponseType, schemaName] of endpoints) {
   const decode = ResponseType.decode;
   const [, args, , payload] = cases.find(([name]) => name === method);
   const schema = specification.components.schemas[schemaName];
-  const fields = [...schema.required, ...(["castVote"].includes(method) ? ["nbVoteRemaining"] : [])];
+  const fields = schema.required;
 
   test(`${method}: decoder enforces every required field from the OpenAPI contract`, () => {
     const decoded = decode({ ...payload, upstreamOnly: true });
@@ -167,12 +165,7 @@ test("decoders validate nested objects, optional fields, arrays and enum values"
   for (const value of ["CLEAN", "SUSPICIOUS", "BLOCKED", "VERIFIED"]) {
     assert.equal(GetVoterResponse.decode({ ...voter, userFraudStatus: value }).userFraudStatus, value);
   }
-  for (const ResponseType of [CreateVoterResponse, CastVoteResponse]) {
-    const decode = ResponseType.decode;
-    for (const status of ["error", "SUCCESS", null]) {
-      assert.throws(() => decode({ status, code: 201, message: "Recorded", nbVoteRemaining: 0 }), TypeError);
-    }
-  }
+
 });
 
 test("nested decoding errors identify the full field path", () => {

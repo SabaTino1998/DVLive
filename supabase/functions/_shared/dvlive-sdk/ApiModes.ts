@@ -2,9 +2,7 @@
 export enum ApiModes {
   GetShowVoteChoice = "getShowVoteChoice",
   GetShowVote = "getShowVote",
-  CreateVoter = "createVoter",
   GetVoter = "getVoter",
-  CastVote = "castVote",
 }
 
 export interface ApiModeDefinition {
@@ -29,22 +27,10 @@ export const API_MODES: Readonly<Record<ApiModes, ApiModeDefinition>> = {
     description: "Returns show details, current and next round summaries, and candidates.",
     response: "ShowVote",
   },
-  [ApiModes.CreateVoter]: {
-    method: "POST", params: ["showVoteUuid"], body: ["email", "phone"],
-    description: "Registers a voter and returns the operation result (status, code, message). Voter identity (uniqRef) is taken from the app JWT absolute_reference claim.",
-    response: "CreateVoterResult",
-  },
   [ApiModes.GetVoter]: {
     method: "GET", params: ["showVoteUuid"], body: [],
     description: "Returns the voter reference and contact details, remaining points, fraud status, and balance breakdown. Voter identity (userRef) is taken from the app JWT absolute_reference claim.",
     response: "Voter",
-  },
-  [ApiModes.CastVote]: {
-    method: "POST", params: ["showVoteUuid"],
-    body: ["votes", "sessionToken", "phoneFingerPrint", "ip", "userAgent", "uniqSubscriptionId"],
-    requiredBody: ["votes"],
-    description: "Casts votes for participants in the current round and returns the operation result, including nbVoteRemaining when provided by the API. Voter identity (userRef) is taken from the app JWT absolute_reference claim.",
-    response: "CastVoteResult",
   },
 };
 
@@ -62,7 +48,7 @@ export type ModeParseResult =
 export function getModeCatalog(): ModeCatalog {
   return {
     name: "DVLive",
-    description: "Select a mode in the URL query. The params list contains required query parameters; body lists supported POST JSON fields and requiredBody lists mandatory body fields. Authenticate with Authorization: Bearer <app JWT>. The edge function attaches the DV Live API token from server secrets.",
+    description: "Select a mode in the URL query. The params list contains required query parameters. Authenticate with Authorization: Bearer <app JWT>. The edge function attaches the DV Live API token from server secrets.",
     modes: API_MODES,
   };
 }

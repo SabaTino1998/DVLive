@@ -1,23 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
-import { ApiResponse, ShowVote, ShowVoteChoice, Voter, VoterPointHistory, CreateVoterResult, CastVoteResult, ApiService, ApiValidationError, ApiHttpError, ApiRequestError, ApiResponseError } from "../dist/index.js";
+import { ApiResponse, ShowVote, ShowVoteChoice, Voter, VoterPointHistory, ApiService, ApiValidationError, ApiHttpError, ApiRequestError, ApiResponseError } from "../dist/index.js";
 
 const config = { environment: "STAG", headers: { Authorization: "Bearer test-token" } };
-import { show, roundSummary, choice, voter, operation, cases, requestBodies } from "./responses.fixture.mjs";
+import { show, roundSummary, choice, voter, cases } from "./responses.fixture.mjs";
 
 for (const [method, args, path, payload] of cases) {
   test(`${method}: encoded path, typed data, HTTP status and headers`, async (t) => {
-    const body = requestBodies[method];
-    const status = body ? 201 : 200;
+    const status = 200;
     const mock = t.mock.method(globalThis, "fetch", async (url, options) => {
       assert.equal(url.href, `https://stag-webshow-engine.dv-live.com${path}`);
-      assert.equal(options.method, body ? "POST" : "GET");
+      assert.equal(options.method, "GET");
       assert.equal(options.headers.get("authorization"), "Bearer test-token");
       assert.equal(options.headers.get("accept"), "application/json");
-      assert.equal(options.headers.get("content-type"), body ? "application/json" : null);
-      if (body) assert.deepEqual(JSON.parse(options.body), body);
-      else assert.equal(options.body, undefined);
+      assert.equal(options.headers.get("content-type"), null);
+      assert.equal(options.body, undefined);
       assert.equal(options.redirect, "error");
       assert.ok(options.signal instanceof AbortSignal);
       return Response.json(payload, { status, headers: { "X-Request-Id": "request-1", "Retry-After": "10" } });
@@ -26,7 +24,7 @@ for (const [method, args, path, payload] of cases) {
     assert.deepEqual(JSON.parse(JSON.stringify(result.data)), payload);
     assert.ok(result instanceof ApiResponse);
     const Model = { getShowVote: ShowVote, getShowVoteChoice: ShowVoteChoice, getVoter: Voter,
-      getVoterPointHistory: VoterPointHistory, createVoter: CreateVoterResult, castVote: CastVoteResult }[method];
+      getVoterPointHistory: VoterPointHistory }[method];
     assert.ok(result.data instanceof Model);
     assert.deepEqual(Object.keys(result).sort(), ["data", "headers", "status"]);
     assert.equal(result.status, status);
@@ -37,10 +35,10 @@ for (const [method, args, path, payload] of cases) {
   });
 }
 
-test("actual success status is preserved, including nonstandard upstream POST 200", async (t) => {
+test("actual success status is preserved", async (t) => {
   for (const status of [200, 201]) {
-    t.mock.method(globalThis, "fetch", async () => Response.json(operation, { status }));
-    assert.equal((await new ApiService(config).createVoter({ showVoteUuid: "show" })).status, status);
+    t.mock.method(globalThis, "fetch", async () => Response.json(show, { status }));
+    assert.equal((await new ApiService(config).getShowVote("show")).status, status);
   }
 });
 
@@ -174,7 +172,7 @@ test("each endpoint maps only public response fields", async (t) => {
     assert.deepEqual(JSON.parse(JSON.stringify(result.data)), payload);
     assert.ok(result instanceof ApiResponse);
     const Model = { getShowVote: ShowVote, getShowVoteChoice: ShowVoteChoice, getVoter: Voter,
-      getVoterPointHistory: VoterPointHistory, createVoter: CreateVoterResult, castVote: CastVoteResult }[method];
+      getVoterPointHistory: VoterPointHistory }[method];
     assert.ok(result.data instanceof Model);
     assert.deepEqual(Object.keys(result).sort(), ["data", "headers", "status"]);
     assert.equal(Object.hasOwn(result.data, "upstreamOnly"), false);

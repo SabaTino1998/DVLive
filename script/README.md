@@ -24,8 +24,7 @@ I valori condivisi del JSON prevalgono sui default degli script.
 Per add-vote usare `DVLIVE_API_TOKEN_DEV`, `DVLIVE_API_TOKEN_STAG` e
 `DVLIVE_API_TOKEN_PROD`: viene letto solo il token dell’ambiente selezionato,
 senza fallback alle vecchie chiavi `DVLIVE_BEARER_TOKEN` o `DVLIVE_API_TOKEN`.
-Ogni test mantiene i parametri specifici nel blocco locale: `CHOICE_UUID`,
-`EMAIL`, `PHONE` e i campi del body. Gli smoke voter ottengono automaticamente
+Ogni test mantiene i parametri specifici nel blocco locale: come `CHOICE_UUID` per il partecipante. Gli smoke voter ottengono automaticamente
 il JWT tramite login SmartUser e `bolt-auth-proxy.syncUser`.
 Poi eseguire dalla root del repository:
 
@@ -50,8 +49,8 @@ firma un JWT HS256 valido per cinque minuti, inserisce `USER_REF` nel claim
 bash script/smoke-get-voter.sh
 ```
 
-La stessa modalità vale per `getShowVote`, `getShowVoteChoice`, `createVoter`
-e `castVote`. Un `APP_JWT` già disponibile ha la precedenza. Se passi solo
+La stessa modalità vale per `getShowVote`, `getShowVoteChoice` e
+`getVoterPointHistory`. Un `APP_JWT` già disponibile ha la precedenza. Se passi solo
 `USER_REF` e manca il secret, lo smoke termina prima della chiamata.
 
 ## Recuperare un token SmartUser
@@ -75,7 +74,7 @@ Questo smoke esegue il setup SmartUser, poi sempre il login username/password
 con `loginWithEmail()`, e stampa il token `N_…` restituito da
 `getUserToken()`. Non chiama DV Live e non recupera email o telefono.
 Se setup o login falliscono, oppure il token dopo il login non è `N_…`, termina con errore.
-Gli smoke dei cinque comandi inviano l'app JWT in `Authorization`. Nel flusso
+Gli smoke dei quattro comandi inviano l'app JWT in `Authorization`. Nel flusso
 SmartUser eseguono il login e poi `syncUser` con il token N e `service_slug`
 (default `dvlive`). La Edge Function ricava l’identità da `absolute_reference`
 nel JWT verificato, anche in
@@ -123,16 +122,14 @@ node --test test-support/smartuser.test.mjs
 | `smoke-get-show-vote-choice.sh` | `getShowVoteChoice` | UUID del partecipante e dello show, nome, cognome, stato, ordine e flag `isNominated` |
 | `smoke-get-voter.sh` | `getVoter` | Riferimento, punti, stato antifrode e saldo |
 | `smoke-get-voter-point-history.sh` | `getVoterPointHistory` | Storico punti accreditati (`additional` / `purchased`) |
-| `smoke-create-voter.sh` | `createVoter` | HTTP 201 ed esito registrazione |
 | `smoke-add-vote.sh` | DV Live diretto, senza Supabase | HTTP 201 ed esito accredito |
-| `smoke-cast-vote.sh` | `castVote` | HTTP 201 ed esito voto |
 | `smoke-smartuser-signup.sh` | Setup, signup e login SmartUser | Crea utente con email/password e stampa il token `N_…` |
 | `smoke-smartuser-token.sh` | Setup e login SmartUser | Stampa il token `N_…` da copiare manualmente |
 | `smoke-catalog.sh` | Assente o non valida | Catalogo completo, descrizioni in inglese e parametri richiesti |
 
-Le mode rimangono nei parametri URL. Le operazioni GET non inviano un body;
-le operazioni POST inviano JSON. Le risposte dell'API DV Live rimangono inalterate,
-senza introdurre l'envelope `ok` di Atom. HTTP inatteso, errore di trasporto o risposta
+Gli script passano `mode` nell’URL. Le operazioni della Edge Function usano GET
+e restituiscono l’envelope `{ ok, data }`. Lo smoke add-vote invia JSON direttamente
+a DV Live e verifica la risposta upstream. HTTP inatteso, errore di trasporto o risposta
 non valida terminano con exit code 1. Con `OUT_FILE` il JSON viene salvato nel file
 indicato, sostituendolo se esiste; altrimenti viene stampato.
 
@@ -150,12 +147,12 @@ indicato, sostituendolo se esiste; altrimenti viene stampato.
 | `APP_JWT_SECRET` | Secret di firma dell'ambiente di test, letto dalla variabile d'ambiente o da `supabase/.env` |
 | `APP_JWT` | App JWT già emesso da usare con la Edge Function |
 | `OUT_FILE` | Opzionale: esporta la risposta JSON |
-| `EXPECTED_STATUS` | Opzionale per POST: 201 per tutte le operazioni POST |
+| `EXPECTED_STATUS` | Opzionale per add-vote, con default 201 |
 
 Sostituire gli identificativi di esempio con risorse esistenti nell'ambiente scelto.
 Il catalogo viene restituito con HTTP 200 se `mode` manca o il parser dell'SDK non
 la riconosce. Include descrizioni in inglese e parametri richiesti; lo smoke test
-verifica il caso senza mode e i valori non validi `unknown` e `__proto__`.
+verifica il caso senza mode, i valori non validi e le mode rimosse.
 Il catalogo non richiede il token DV Live. L'autenticazione del gateway dipende
 da `verify_jwt` nel progetto Supabase; gli script inviano comunque gli header Supabase.
 Per progetti remoti inserire URL e chiave Supabase in `script/config.json`.
@@ -166,25 +163,17 @@ La variabile server obbligatoria in `supabase/.env` è `DVLIVE_ENV=DEV`, `DVLIVE
 `DVLIVE_ENV=PROD`, caricata passando `--env-file supabase/.env` a
 `supabase functions serve`. L'SDK configura il base URL: `DEV` usa
 `https://dev-webshow-engine.dv-live.com`, `STAG` usa `https://stag-webshow-engine.dv-live.com`, `PROD` usa `https://webshow-engine.dv-live.com`. Il token DV Live resta
-nei secret server per i cinque comandi; solo add-vote legge il token dalla configurazione degli smoke.
+nei secret server per i quattro comandi; solo add-vote legge il token dalla configurazione degli smoke.
 Il file `script/config.json` è dedicato agli smoke e indipendente dalla configurazione Expo.
 
-## Operazioni POST
+## Accredito diretto di punti
 
-Questi script modificano i dati.
-Usare uno show di test attivo e un nuovo `USER_REF`;
-per un flusso completo impostare lo stesso riferimento nei blocchi locali dei tre
-script ed eseguirli nell'ordine seguente:
+Eseguire lo smoke su uno show di test con un votante esistente.
 
 ```sh
-./script/smoke-create-voter.sh
 ./script/smoke-add-vote.sh
-./script/smoke-cast-vote.sh
 ```
 
-`createVoter` accetta `EMAIL` e `PHONE` opzionali. Se è disponibile solo l’email,
-impostare `EMAIL` e lasciare `PHONE` vuota: il campo `phone` viene omesso dal JSON.
-Questi campi sono dati del voter e non credenziali per il login SmartUser.
 `smoke-add-vote.sh` è indipendente da Supabase e dall’SDK, ma legge lo stesso
 `script/config.json` per `DVLIVE_API_TOKEN_<ambiente>`, `SHOW_VOTE_UUID` e l’eventuale
 `DVLIVE_ENV`. `USER_REF`, `NB_POINTS` e `ADDITIONAL_VOTE_TYPE` restano nel
@@ -196,24 +185,15 @@ Invia con curl `POST /show-vote/{showVoteUuid}/voter/{userRef}/add-vote`, con bo
 `https://webshow-engine.dv-live.com`. `USER_REF` è una absolute reference, mai un token N.
 Questa operazione è disponibile anche nel runner con `npm run addVote`
 (vedi [configurazione](../runner/README.md)); non è esposta nel catalogo SDK/Edge Function.
-`castVote` invia un voto per `CHOICE_UUID`; `VOTES` permette di passare un array JSON:
-
-```sh
-# Impostare VOTES nel blocco locale di smoke-cast-vote.sh, poi eseguire:
-./script/smoke-cast-vote.sh
-```
-
-I campi antifrode opzionali sono `SESSION_TOKEN`, `PHONE_FINGER_PRINT`, `IP`,
-`USER_AGENT` e `UNIQ_SUBSCRIPTION_ID`.
 
 ## Esecuzione dei test
 
 Eseguire gli smoke test singolarmente: le operazioni SDK usano una Edge Function
 locale o remota attiva; `smoke-add-vote.sh` chiama direttamente DV Live. Configurare URL, token e identificativi come
-indicato sopra. Gli script effettuano chiamate reali; quelli POST modificano i dati.
+indicato sopra. Gli script effettuano chiamate reali. Lo smoke add-vote modifica il saldo del votante.
 
-Gli status POST predefiniti sono `201`, come nell'OpenAPI; `EXPECTED_STATUS` permette
-di testarli anche contro ambienti che restituiscono uno status differente.
+Lo smoke add-vote si aspetta HTTP `201` per impostazione predefinita. Impostare
+`EXPECTED_STATUS` per verificare uno status diverso.
 
 I test dell'SDK rimangono separati e usano risposte HTTP simulate:
 

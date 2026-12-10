@@ -8,7 +8,6 @@ import {
   ApiModes,
   API_MODES,
   parseMode,
-  type ApiModeDefinition,
   type ApiResult,
   type ApiResponse,
 } from "@digitalvirgo/dvlive-api";
@@ -70,23 +69,15 @@ function trimSecret(value: string | undefined): string {
   return value?.trim() ?? "";
 }
 
-async function parseRequestBody(req: Request, action: ApiModeDefinition, mode: ApiModes): Promise<unknown> {
-  if (req.method !== action.method) {
+function assertRequestMethod(req: Request, mode: ApiModes): void {
+  const { method } = API_MODES[mode];
+  if (req.method !== method) {
     throw new InputError(
-      `Mode ${mode} requires ${action.method}.`,
+      `Mode ${mode} requires ${method}.`,
       405,
       "METHOD_NOT_ALLOWED",
-      { Allow: `${action.method}, OPTIONS` },
+      { Allow: `${method}, OPTIONS` },
     );
-  }
-  if (action.method !== "POST") return undefined;
-  if (!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") ?? "")) {
-    throw new InputError("The request body must use application/json.", 415, "INVALID_JSON");
-  }
-  try {
-    return await req.json();
-  } catch {
-    throw new InputError("Invalid JSON body.", 400, "INVALID_JSON");
   }
 }
 
@@ -94,7 +85,6 @@ function callApi(
   api: ApiService,
   mode: ApiModes,
   query: URLSearchParams,
-  body: unknown,
   userRef: string,
 ): Promise<ApiResponse<ApiResult>> {
   const uuid = query.get("uuid") ?? "";
@@ -114,15 +104,6 @@ function callApi(
       const page = pageRaw ? Number(pageRaw) : undefined;
       return api.getVoterPointHistory({ showVoteUuid, userRef, type, page });
     }
-    case ApiModes.CreateVoter:
-      return api.createVoter(
-        { showVoteUuid },
-        body && typeof body === "object" && !Array.isArray(body)
-          ? { ...body, uniqRef: userRef }
-          : { uniqRef: userRef },
-      );
-    case ApiModes.CastVote:
-      return api.castVote({ showVoteUuid, userRef }, body);
     default: {
       const unsupported: ApiModes = mode;
       throw new InputError(`Unsupported mode: ${unsupported}.`, 400, "VALIDATION");
@@ -166,8 +147,7 @@ async function handleRequestWithEnv(
     const dvliveEnv = trimSecret(env("DVLIVE_ENV"));
     tag = `[DVLive][${dvliveEnv || "unset"}]`;
     const mode = parsed.mode;
-    const action = API_MODES[mode];
-    const body = await parseRequestBody(req, action, mode);
+    assertRequestMethod(req, mode);
 
     const auth = await verifyAppJwt(req);
     if (!auth.ok) {
@@ -188,9 +168,7 @@ async function handleRequestWithEnv(
     const needsUser =
       mode === ApiModes.GetShowVoteChoice ||
       mode === ApiModes.GetVoter ||
-      mode === ApiModes.GetVoterPointHistory ||
-      mode === ApiModes.CreateVoter ||
-      mode === ApiModes.CastVote;
+      mode === ApiModes.GetVoterPointHistory;
     const userRef = auth.claims.absolute_reference?.trim() ?? "";
     if (needsUser && !userRef) {
       return fail(403, "Missing absolute_reference claim.", "FORBIDDEN");
@@ -225,7 +203,7 @@ async function handleRequestWithEnv(
     console.log(
       `${tag} ${ts} | mode=${mode}${needsUser ? ` user=${userRef.slice(0, 4)}***` : ""}`,
     );
-    const result = await callApi(api, mode, url.searchParams, body, userRef);
+    const result = await callApi(api, mode, url.searchParams, userRef);
     return ok(result.data, result.status);
   } catch (err) {
     if (err instanceof InputError) {
