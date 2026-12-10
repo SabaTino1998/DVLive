@@ -84,7 +84,7 @@ test('a 401 renews the JWT once and retries with the refreshed token', async () 
 
 test('all five BBM commands use the app JWT, unwrap data and omit client identity', async () => {
   const calls: { url: URL; options: RequestInit }[] = [];
-  const data = { round: { choices: [{ uuid: 'choice' }] }, remainingPoints: 3 };
+  const data = { rounds: { currentRound: null, nextRound: null }, candidates: [{ uuid: 'choice' }], remainingPoints: 3 };
   const client = createDvLiveClient(config, () => 'app-jwt', async (input, options) => {
     calls.push({ url: new URL(String(input)), options: options! });
     return Response.json({ ok: true, data }, { status: options!.method === 'POST' ? 201 : 200 });

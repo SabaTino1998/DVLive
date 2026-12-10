@@ -16,13 +16,6 @@ export declare class GetVoterResponse {
     constructor(uniqRef: string, remainingPoints: number, userFraudStatus: UserFraudStatusResponse, balance: VoterBalanceResponse);
     static decode(value: unknown, path?: string): GetVoterResponse;
 }
-export declare class CreateVoterResponse {
-    readonly status: "success";
-    readonly code: number;
-    readonly message: string;
-    constructor(status: "success", code: number, message: string);
-    static decode(value: unknown, path?: string): CreateVoterResponse;
-}
 export declare class VoterPointHistoryItemResponse {
     readonly point: number;
     readonly createdAt: string;
@@ -34,13 +27,5 @@ export declare class VoterPointHistoryResponse {
     additional?: readonly VoterPointHistoryItemResponse[];
     purchased?: readonly VoterPointHistoryItemResponse[];
     static decode(value: unknown, path?: string): VoterPointHistoryResponse;
-}
-export declare class CastVoteResponse {
-    readonly status: "success";
-    readonly code: number;
-    readonly message: string;
-    readonly nbVoteRemaining: number;
-    constructor(status: "success", code: number, message: string, nbVoteRemaining: number);
-    static decode(value: unknown, path?: string): CastVoteResponse;
 }
 //# sourceMappingURL=voter.d.ts.map

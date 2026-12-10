@@ -92,19 +92,15 @@ test('fetchCurrentUser and GET catalog preserve the original Bravigo contract', 
   assert.deepEqual(catalog.commands, ['fetchCurrentUser', 'getIdentities', 'isPayingFor', 'syncUser']);
 });
 
-const voterRequest = (jwt, mode, body) => new Request(`http://edge.test/dvlive?mode=${mode}&showVoteUuid=show&userRef=attacker`, {
-  method: body === undefined ? 'GET' : 'POST',
-  headers: { ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}), 'Content-Type': 'application/json' },
-  body: body === undefined ? undefined : JSON.stringify(body),
+const voterRequest = (jwt, mode) => new Request(`http://edge.test/dvlive?mode=${mode}&showVoteUuid=show&userRef=attacker`, {
+  headers: jwt ? { Authorization: `Bearer ${jwt}` } : {},
 });
 
 test('dvlive accepts Bravigo flat and app_metadata JWTs and ignores supplied user references', async t => {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    calls.push({ path: new URL(url).pathname, body: options.body && JSON.parse(options.body), authorization: options.headers.get('Authorization') });
-    return options.method === 'GET'
-      ? Response.json({ uniqRef: REFERENCE, remainingPoints: 1, userFraudStatus: 'CLEAN', balance: { standardPoint: 1 } })
-      : Response.json({ status: 'success', code: 201, message: 'Recorded', nbVoteRemaining: 1 }, { status: 201 });
+    calls.push({ path: new URL(url).pathname, authorization: options.headers.get('Authorization') });
+    return Response.json({ uniqRef: REFERENCE, remainingPoints: 1, userFraudStatus: 'CLEAN', balance: { standardPoint: 1 } });
   });
   const handle = createHandler({ env: name => ({ DVLIVE_API_TOKEN_STAG: 'private-token', DVLIVE_ENV: 'STAG', SUPABASE_JWT_SECRET: SECRET })[name] });
   for (const claims of [{ ...appClaims, absolute_reference: REFERENCE }, { app_metadata: { ...appClaims, absolute_reference: REFERENCE }, aud: 'authenticated', iss: 'http://localhost/auth/v1' }]) {
@@ -112,12 +108,10 @@ test('dvlive accepts Bravigo flat and app_metadata JWTs and ignores supplied use
     const voter = await handle(voterRequest(jwt, 'getVoter'));
     assert.equal(voter.status, 200);
     assert.equal((await voter.json()).data.uniqRef, REFERENCE);
-    assert.equal((await handle(voterRequest(jwt, 'createVoter', { uniqRef: 'attacker', email: 'test@example.test' }))).status, 201);
-    assert.equal((await handle(voterRequest(jwt, 'castVote', { votes: [{ choiceUuid: 'choice', nbVotes: 1 }] }))).status, 201);
   }
   assert.ok(calls.every(call => call.authorization === 'Bearer private-token'));
-  assert.ok(calls.filter(call => call.body?.email).every(call => call.body.uniqRef === REFERENCE));
-  assert.ok(calls.filter(call => !call.body || call.body.votes).every(call => call.path.includes(`/voter/${REFERENCE}`)));
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(call => call.path === `/show-vote/show/voter/${REFERENCE}`));
   assert.ok(!JSON.stringify(calls).includes('attacker'));
 });
 
@@ -157,10 +151,10 @@ test('DVLive sends the configured API bearer secret without forwarding caller to
 });
 
 test('DV Live JSON errors are wrapped as details with original HTTP status', async t => {
-  const upstream = { message: 'Vote rejected', code: 'upstream-code' };
+  const upstream = { message: 'Voter lookup rejected', code: 'upstream-code' };
   t.mock.method(globalThis, 'fetch', async () => Response.json(upstream, { status: 409 }));
   const handle = createHandler({ env: name => ({ DVLIVE_API_TOKEN_STAG: 'private-token', DVLIVE_ENV: 'STAG', APP_JWT_SECRET: SECRET })[name] });
-  const response = await handle(voterRequest(await sign(appClaims), 'castVote', { votes: [{ choiceUuid: 'choice', nbVotes: 1 }] }));
+  const response = await handle(voterRequest(await sign(appClaims), 'getVoter'));
   assert.equal(response.status, 409);
   const result = await response.json();
   assert.equal(result.ok, false);

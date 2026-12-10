@@ -4,21 +4,18 @@ import { readFile } from "node:fs/promises";
 import { ApiService, ApiResponseError, MostVotedOutcome } from "@digitalvirgo/dvlive-api";
 import { ShowVoteResponse } from "../dist/responses/show-vote.js";
 import { ChoiceResponse, ShowVoteChoiceResponse } from "../dist/responses/show-vote-choice.js";
-import { GetVoterResponse, CreateVoterResponse, CastVoteResponse, VoterPointHistoryResponse } from "../dist/responses/voter.js";
-import { cases, show, choice, voter, pointHistory } from "./responses.fixture.mjs";
+import { GetVoterResponse, VoterPointHistoryResponse } from "../dist/responses/voter.js";
+import { cases, show, roundSummary, choice, voter, pointHistory } from "./responses.fixture.mjs";
 
 const specification = JSON.parse(await readFile(new URL("../../../../../runner/openapi.json", import.meta.url), "utf8"));
 
-test("round choice isNominated preserves booleans, permits omission and rejects other types", async (t) => {
+test("candidate isNominated preserves booleans, permits omission and rejects other types", async (t) => {
   const participant = { uuid: "choice", firstname: "First", lastname: "Last", status: "PRESENT" };
-  const payload = (fields) => ({ ...show, round: {
-    currentRound: 1, startDay: "start", endDay: "end", name: "Round",
-    choices: [{ ...participant, ...fields }],
-  } });
+  const payload = (fields) => ({ ...show, candidates: [{ ...participant, ...fields }] });
   for (const fields of [{ isNominated: true }, { isNominated: false }, {}]) {
     t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(payload(fields))));
     const result = await new ApiService({ environment: "STAG" }).getShowVote("show");
-    const decoded = JSON.parse(JSON.stringify(result.data)).round.choices[0];
+    const decoded = JSON.parse(JSON.stringify(result.data)).candidates[0];
     assert.deepEqual(decoded, { ...participant, ...fields });
   }
   for (const isNominated of [null, "false", 0, 1, {}, []]) {
@@ -26,34 +23,51 @@ test("round choice isNominated preserves booleans, permits omission and rejects 
     t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(invalid)));
     await assert.rejects(new ApiService({ environment: "STAG" }).getShowVote("show"), error => {
       assert.ok(error instanceof ApiResponseError);
-      assert.equal(error.cause.message, "ShowVoteResponse.round.choices[0].isNominated must be a boolean.");
+      assert.equal(error.cause.message, "ShowVoteResponse.candidates[0].isNominated must be a boolean.");
       return true;
     });
   }
 });
-test("getShowVote exposes the optional round outcome as a public enum", async (t) => {
-  const round = { currentRound: 2, startDay: "start", endDay: "end", name: "Week 2", choices: [] };
-  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ ...show, round }));
-  const api = new ApiService({ environment: "STAG" });
-  assert.equal(Object.hasOwn((await api.getShowVote("show")).data.round, "mostVotedOutcome"), false);
-
+test("getShowVote exposes round summary outcomes as a public enum", () => {
   const expectedOutcomes = [MostVotedOutcome.Saved, MostVotedOutcome.Eliminated];
   assert.deepEqual(expectedOutcomes, ["SAVED", "ELIMINATED"]);
-  assert.deepEqual(specification.components.schemas.RoundResponse.properties.mostVotedOutcome.enum, expectedOutcomes);
+  const payload = mostVotedOutcome => ({
+    ...show, rounds: { currentRound: { ...roundSummary, mostVotedOutcome }, nextRound: null },
+  });
   for (const mostVotedOutcome of expectedOutcomes) {
-    fetch.mock.mockImplementation(async () => Response.json({ ...show, round: { ...round, mostVotedOutcome } }));
-    assert.equal((await api.getShowVote("show")).data.round.mostVotedOutcome, mostVotedOutcome);
+    assert.equal(ShowVoteResponse.decode(payload(mostVotedOutcome)).rounds.currentRound.mostVotedOutcome, mostVotedOutcome);
   }
-
-  for (const mostVotedOutcome of ["UNKNOWN", null]) {
-    fetch.mock.mockImplementation(async () => Response.json({ ...show, round: { ...round, mostVotedOutcome } }));
-    await assert.rejects(api.getShowVote("show"), error => {
-      assert.ok(error instanceof ApiResponseError);
-      assert.match(error.cause.message, /ShowVoteResponse\.round\.mostVotedOutcome/);
-      return true;
-    });
+  for (const mostVotedOutcome of ["UNKNOWN", null, undefined]) {
+    assert.throws(() => ShowVoteResponse.decode(payload(mostVotedOutcome)), /ShowVoteResponse\.rounds\.currentRound\.mostVotedOutcome/);
   }
 });
+
+test("getShowVote decodes both round summaries and candidates and ignores the legacy round", async (t) => {
+  const participant = { uuid: "choice", firstname: "First", lastname: "Last", status: "PRESENT", isNominated: false };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(show));
+  const api = new ApiService({ environment: "STAG" });
+
+  for (const payload of [
+    { ...show, rounds: { currentRound: null, nextRound: roundSummary }, candidates: [participant] },
+    { ...show, rounds: {
+      currentRound: { ...roundSummary, isPaused: true, openingVoteStartDate: "2027-01-15T08:00:00+02:00" },
+      nextRound: null,
+    }, candidates: [participant] },
+    { ...show, rounds: { currentRound: null, nextRound: null }, candidates: [] },
+    show,
+  ]) {
+    fetch.mock.mockImplementation(async () => Response.json({ ...payload, round: { choices: null } }));
+    assert.deepEqual(JSON.parse(JSON.stringify((await api.getShowVote("show")).data)), payload);
+  }
+
+  assert.throws(() => ShowVoteResponse.decode({
+    ...show, rounds: { currentRound: null, nextRound: { ...roundSummary, isPaused: "false" } },
+  }), { message: "ShowVoteResponse.rounds.nextRound.isPaused must be a boolean." });
+  assert.throws(() => ShowVoteResponse.decode({
+    ...show, candidates: [{ ...participant, isNominated: null }],
+  }), { message: "ShowVoteResponse.candidates[0].isNominated must be a boolean." });
+});
+
 test("getVoterPointHistory: decoder maps optional buckets and validates history items", () => {
   const decoded = VoterPointHistoryResponse.decode(pointHistory);
   assert.ok(decoded instanceof VoterPointHistoryResponse);
@@ -68,15 +82,13 @@ const endpoints = [
   ["getShowVote", ShowVoteResponse, "ShowVoteResponse"],
   ["getShowVoteChoice", ShowVoteChoiceResponse, "ShowVoteChoiceResponse"],
   ["getVoter", GetVoterResponse, "GetVoterResponse"],
-  ["createVoter", CreateVoterResponse, "OperationResult"],
-  ["castVote", CastVoteResponse, "OperationResult"],
 ];
 
 for (const [method, ResponseType, schemaName] of endpoints) {
   const decode = ResponseType.decode;
   const [, args, , payload] = cases.find(([name]) => name === method);
   const schema = specification.components.schemas[schemaName];
-  const fields = [...schema.required, ...(["castVote"].includes(method) ? ["nbVoteRemaining"] : [])];
+  const fields = schema.required;
 
   test(`${method}: decoder enforces every required field from the OpenAPI contract`, () => {
     const decoded = decode({ ...payload, upstreamOnly: true });
@@ -120,10 +132,12 @@ for (const [method, ResponseType, schemaName] of endpoints) {
 }
 
 test("decoders validate nested objects, optional fields, arrays and enum values", () => {
-  const round = { currentRound: 1, startDay: "start", endDay: "end", name: "Round", choices: [{ uuid: "choice", firstname: "First", lastname: "Last", status: "PRESENT" }] };
-  for (const invalidRound of [false, [], {}, { ...round, choices: null }, { ...round, choices: [null] },
-    { ...round, choices: [{ uuid: "choice", firstname: "First" }] }, { ...round, currentRound: "1" }]) {
-    assert.throws(() => ShowVoteResponse.decode({ ...show, round: invalidRound }), TypeError);
+  for (const rounds of [false, null, [], {}, { currentRound: null },
+    { currentRound: { ...roundSummary, currentRound: "7" }, nextRound: null }]) {
+    assert.throws(() => ShowVoteResponse.decode({ ...show, rounds }), TypeError);
+  }
+  for (const candidates of [false, {}, null, [null], [{ uuid: "choice", firstname: "First" }]]) {
+    assert.throws(() => ShowVoteResponse.decode({ ...show, candidates }), TypeError);
   }
   for (const field of ["bio", "desktopPicture", "mobilePicture"]) {
     assert.throws(() => ShowVoteChoiceResponse.decode({ ...choice, [field]: 1 }), TypeError);
@@ -151,37 +165,24 @@ test("decoders validate nested objects, optional fields, arrays and enum values"
   for (const value of ["CLEAN", "SUSPICIOUS", "BLOCKED", "VERIFIED"]) {
     assert.equal(GetVoterResponse.decode({ ...voter, userFraudStatus: value }).userFraudStatus, value);
   }
-  for (const ResponseType of [CreateVoterResponse, CastVoteResponse]) {
-    const decode = ResponseType.decode;
-    for (const status of ["error", "SUCCESS", null]) {
-      assert.throws(() => decode({ status, code: 201, message: "Recorded", nbVoteRemaining: 0 }), TypeError);
-    }
-  }
+
 });
 
 test("nested decoding errors identify the full field path", () => {
-  assert.throws(() => ShowVoteResponse.decode({ ...show, round: {
-    currentRound: 1, startDay: "start", endDay: "end", name: "Round", choices: [{ uuid: 123 }],
-  } }), { message: "ShowVoteResponse.round.choices[0].uuid must be a string." });
+  assert.throws(() => ShowVoteResponse.decode({ ...show, candidates: [{ uuid: 123 }] }), { message: "ShowVoteResponse.candidates[0].uuid must be a string." });
 });
 
-test("round choice status accepts only EVICTED and PRESENT and reaches public DTOs", async (t) => {
+test("candidate status accepts only EVICTED and PRESENT and reaches public DTOs", async (t) => {
   const participant = { uuid: "choice", firstname: "First", lastname: "Last" };
   for (const status of ["EVICTED", "PRESENT"]) {
     assert.equal(ChoiceResponse.decode({ ...participant, status }).status, status);
-    const payload = { ...show, round: {
-      currentRound: 1, startDay: "start", endDay: "end", name: "Round",
-      choices: [{ ...participant, status }],
-    } };
+    const payload = { ...show, candidates: [{ ...participant, status }] };
     t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(payload)));
     const response = await new ApiService({ environment: "STAG" }).getShowVote("show");
-    assert.equal(response.data.round.choices[0].status, status);
+    assert.equal(response.data.candidates[0].status, status);
   }
   for (const status of [undefined, null, "ACTIVE", "present", "", 1]) {
-    assert.throws(() => ShowVoteResponse.decode({ ...show, round: {
-      currentRound: 1, startDay: "start", endDay: "end", name: "Round",
-      choices: [{ ...participant, status }],
-    } }), { message: "ShowVoteResponse.round.choices[0].status must be EVICTED or PRESENT." });
+    assert.throws(() => ShowVoteResponse.decode({ ...show, candidates: [{ ...participant, status }] }), { message: "ShowVoteResponse.candidates[0].status must be EVICTED or PRESENT." });
   }
 });
 

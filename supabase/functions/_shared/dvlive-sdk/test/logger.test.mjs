@@ -66,16 +66,14 @@ test("DEBUG includes sanitized request and response without mutating actual data
   assert.ok(serialized.includes("remainingPoints"));
 });
 
-test("DEBUG sanitizes POST body and credentials echoed in upstream messages", async (t) => {
+test("DEBUG sanitizes credentials echoed in upstream messages", async (t) => {
   const records = capture(t);
-  const body = { uniqRef: "plain-reference", email: "person@example.test", phone: "+3912345678" };
-  t.mock.method(globalThis, "fetch", async (_url, options) => {
-    assert.deepEqual(JSON.parse(options.body), body);
-    return Response.json({ message: "Rejected private-bearer N_ref|secret", email: body.email, phone: body.phone }, { status: 400 });
-  });
-  await assert.rejects(new ApiService({ environment: "STAG", logEnable: true, logLevel: "DEBUG", headers: { Authorization: "Bearer private-bearer" } }).createVoter({ showVoteUuid: "show", ...body }), ApiHttpError);
+  const reference = "plain-reference";
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ message: `Rejected private-bearer ${reference} N_ref|secret` }, { status: 400 }));
+  await assert.rejects(new ApiService({ environment: "STAG", logEnable: true, logLevel: "DEBUG", headers: { Authorization: "Bearer private-bearer" } }).getVoter({ showVoteUuid: "show", userRef: reference }), ApiHttpError);
   const serialized = JSON.stringify(records);
-  for (const value of [...Object.values(body), "private-bearer", "N_ref|secret"]) assert.equal(serialized.includes(value), false, value);
+  for (const value of [reference, "private-bearer", "N_ref|secret"]) assert.equal(serialized.includes(value), false, value);
 });
 
 test("WARNING reports network, timeout, malformed JSON and contract decoding failures", async (t) => {

@@ -17,8 +17,8 @@ test("built ESM package resolves exports and returns data with HTTP metadata", a
 });
 
 test("package root exposes services and models while keeping request and body classes internal", () => {
-  for (const name of ["GetShowVoteRequest", "GetShowVoteChoiceRequest", "GetVoterRequest", "CreateVoterRequest",
-    "AddVoteRequest", "CastVoteRequest", "CastVoteChoiceRequest", "CreateVoterBody", "AddVoteBody", "CastVoteBody"]) {
+  for (const name of ["GetShowVoteRequest", "GetShowVoteChoiceRequest", "GetVoterRequest",
+    "GetVoterPointHistoryRequest", "AddVoteRequest", "AddVoteBody"]) {
     assert.equal(Object.hasOwn(SDK, name), false, name);
   }
   assert.equal(typeof SDK.ApiService, "function");
@@ -27,8 +27,10 @@ test("package root exposes services and models while keeping request and body cl
   assert.equal(typeof SDK.ApiModes, "object");
 });
 
-test("vote credit operation is not exposed by the SDK", () => {
-  assert.equal(Object.hasOwn(ApiService.prototype, "addVote"), false);
-  assert.equal(Object.hasOwn(SDK, "AddVoteResult"), false);
-  assert.equal(Object.hasOwn(SDK.ApiModes, "AddVote"), false);
+test("write operations are absent from the SDK public interface", () => {
+  for (const [mode, method] of [["AddVote", "addVote"], ["CreateVoter", "createVoter"], ["CastVote", "castVote"]]) {
+    assert.equal(Object.hasOwn(ApiService.prototype, method), false, method);
+    assert.equal(Object.hasOwn(SDK, `${mode}Result`), false, mode);
+    assert.equal(Object.hasOwn(SDK.ApiModes, mode), false, mode);
+  }
 });

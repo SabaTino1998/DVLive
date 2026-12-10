@@ -1,11 +1,11 @@
 # DVLive Edge Function
 
 The `dvlive` Edge Function exposes a single HTTP endpoint to retrieve a show,
-read participant details, register a voter, check their balance, and cast votes.
+read participant details, and check a voter’s balance and point history.
 It acts as an adapter between the application and the DV Live APIs through the
 `@digitalvirgo/dvlive-api` SDK.
 
-The function handles query strings, JSON bodies, authentication headers, CORS,
+The function handles query strings, authentication headers, CORS,
 and HTTP responses. The SDK handles data validation, DV Live environment selection,
 HTTP requests, and conversion of responses into public models.
 
@@ -21,29 +21,17 @@ Identifiers must also be passed in the query string.
 
 | `mode` | Method | Query parameters besides `mode` | JSON body | Result |
 | --- | --- | --- | --- | --- |
-| `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, and current round with participants |
+| `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, round summaries, and candidates |
 | `getShowVoteChoice` | GET | `uuid` | — | Participant details, status, images, and rounds |
 | `getVoter` | GET | `showVoteUuid` | — | Voter details, balance, and fraud status |
 | `getVoterPointHistory` | GET | `showVoteUuid`; optional `type` (`additional` \| `purchase`), `page` | — | Credited point history |
-| `createVoter` | POST | `showVoteUuid` | Optional fields: `email`, `phone` | Registration result |
-| `castVote` | POST | `showVoteUuid` | Required `votes`; optional fraud prevention fields | Voting result and `nbVoteRemaining`, when provided |
 
 For `getShowVote`, `uuid` identifies the show vote; for `getShowVoteChoice`,
-it identifies the participant. Callers do not send `userRef` or `uniqRef`.
-For `getVoter`, `getVoterPointHistory`, `createVoter`, and `castVote`, the function takes voter identity
+it identifies the participant. For `getVoter` and `getVoterPointHistory`, the function takes voter identity
 from the verified app JWT claim `absolute_reference` (flat or in `app_metadata`).
 `sub` is the internal profile UUID. Caller references cannot override that identity.
 The function does not automatically retrieve the show UUID or manage its lifecycle
 across rounds.
-
-`votes` must be a non-empty array of objects such as
-`{ "choiceUuid": "PARTICIPANT_UUID", "nbVotes": 1 }`.
-The optional fraud prevention fields are `sessionToken`, `phoneFingerPrint`,
-`ip`, `userAgent`, and `uniqSubscriptionId`.
-
-POST requests require `Content-Type: application/json`. Query parameters must
-not be moved into the body. The SDK selects supported JSON fields and ignores
-additional ones.
 
 If `mode` is missing, empty, or unknown, the function returns HTTP 200 with the
 SDK operation catalog, including for POST requests. The catalog does not require
@@ -102,23 +90,7 @@ curl 'http://127.0.0.1:54321/functions/v1/dvlive'
 curl 'http://127.0.0.1:54321/functions/v1/dvlive?mode=getShowVote&uuid=SHOW_UUID' \
   -H "Authorization: Bearer $SUPABASE_JWT" \
   -H "apikey: $SUPABASE_ANON_KEY"
-
-# Register a voter
-curl 'http://127.0.0.1:54321/functions/v1/dvlive?mode=createVoter&showVoteUuid=SHOW_UUID' \
-  -H "Authorization: Bearer $SUPABASE_JWT" \
-  -H "apikey: $SUPABASE_ANON_KEY" \
-  -H 'Content-Type: application/json' \
-  --data '{"email":"voter@example.com"}'
-
-# Cast a vote
-curl 'http://127.0.0.1:54321/functions/v1/dvlive?mode=castVote&showVoteUuid=SHOW_UUID' \
-  -H "Authorization: Bearer $SUPABASE_JWT" \
-  -H "apikey: $SUPABASE_ANON_KEY" \
-  -H 'Content-Type: application/json' \
-  --data '{"votes":[{"choiceUuid":"CHOICE_UUID","nbVotes":1}]}'
 ```
-
-Registering a voter and casting a vote modify data in the selected environment.
 
 ## Configuration and local setup
 
@@ -156,7 +128,7 @@ supabase functions serve --env-file supabase/.env
 
 Logs appear in the local server terminal or, after deployment, in the function
 logs in the Supabase dashboard. `INFO` adds request details and durations;
-`DEBUG` also includes sanitized bodies. The SDK omits authentication headers
+`DEBUG` also includes sanitized response details. The SDK omits authentication headers
 and redacts sensitive data. Restart the server after changing the `.env` file.
 
 The mapping in [deno.json](functions/dvlive/deno.json) points to
@@ -186,7 +158,8 @@ Errors use `{ "ok": false, "error": { "message", "code", "details" } }`.
 
 The `getShowVote` response includes the show's IANA time zone identifier in
 `data.timezone`. Date strings retain their upstream offsets. When DV Live
-supplies `data.round.mostVotedOutcome`, its value is `SAVED` or `ELIMINATED`.
+supplies a summary in `data.rounds.currentRound` or `data.rounds.nextRound`,
+its `mostVotedOutcome` is `SAVED` or `ELIMINATED`.
 
 ```json
 {
@@ -196,14 +169,19 @@ supplies `data.round.mostVotedOutcome`, its value is `SAVED` or `ELIMINATED`.
     "timezone": "Europe/Paris",
     "startDate": "2026-09-01T18:00:00+02:00",
     "endDate": "2099-12-31T23:59:59+01:00",
-    "round": {
-      "currentRound": 2,
-      "startDay": "2026-10-01T02:00:00+02:00",
-      "endDay": "2026-11-30T00:59:00+01:00",
-      "name": "Week 2",
-      "mostVotedOutcome": "SAVED",
-      "choices": []
-    }
+    "rounds": {
+      "currentRound": {
+        "currentRound": 2,
+        "startDay": "2026-10-01T02:00:00+02:00",
+        "endDay": "2026-11-30T00:59:00+01:00",
+        "name": "Week 2",
+        "mostVotedOutcome": "SAVED",
+        "isPaused": false,
+        "openingVoteStartDate": null
+      },
+      "nextRound": null
+    },
+    "candidates": []
   }
 }
 ```
@@ -212,11 +190,10 @@ supplies `data.round.mostVotedOutcome`, its value is `SAVED` or `ELIMINATED`.
 | --- | --- |
 | `200` | Catalog; operation responses preserve the upstream success status |
 | `200` | CORS preflight (`OPTIONS`) |
-| `400` | Malformed JSON or parameter/body validation error |
+| `400` | Invalid operation parameters |
 | `401` | Missing or invalid app JWT (`AUTH_REQUIRED`) |
 | `403` | Invalid app claims or missing `absolute_reference` (`FORBIDDEN`) |
 | `405` | Incorrect method for the mode; the response includes `Allow` |
-| `415` | Unsupported content type for a POST request |
 | `500` | Missing or invalid SDK configuration (`SERVER_MISCONFIGURED`) or unexpected internal error |
 | `502` | Network error or DV Live response decoding failure |
 | `504` | DV Live request timeout |

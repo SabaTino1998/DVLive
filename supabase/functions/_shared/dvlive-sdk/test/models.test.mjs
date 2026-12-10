@@ -1,16 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ApiResponse, ShowVote, Round, Choice, ShowVoteChoice, EliminatedRound, ReintroducedRound,
-  Voter, VoterBalance, VoterPointHistory, CreateVoterResult, CastVoteResult,
+  ApiResponse, ShowVote, RoundSummary, Choice, ShowVoteChoice, EliminatedRound, ReintroducedRound,
+  Voter, VoterBalance, VoterPointHistory,
 } from "@digitalvirgo/dvlive-api";
 import { VoterPointHistoryResponse } from "../dist/responses/voter.js";
-import { cases, show, choice, voter } from "./responses.fixture.mjs";
+import { cases, show, roundSummary, choice, voter } from "./responses.fixture.mjs";
 
 for (const [method, Model, decode] of [
   ["getShowVote", ShowVote], ["getShowVoteChoice", ShowVoteChoice], ["getVoter", Voter],
   ["getVoterPointHistory", VoterPointHistory, VoterPointHistoryResponse],
-  ["createVoter", CreateVoterResult], ["castVote", CastVoteResult],
 ]) {
   test(`${method}: model factory selects fields without modifying the response`, () => {
     const payload = cases.find(([name]) => name === method)[3];
@@ -24,19 +23,21 @@ for (const [method, Model, decode] of [
 }
 
 test("nested DTOs are independent of service response objects", () => {
-  const response = { ...show, round: {
-    currentRound: 1, startDay: "start", endDay: "end", name: "Round", upstreamOnly: true,
-    choices: [{ uuid: "choice", firstname: "First", lastname: "Last", status: "PRESENT", upstreamOnly: true }],
-  } };
+  const response = {
+    ...show,
+    rounds: { currentRound: { ...roundSummary, upstreamOnly: true }, nextRound: null },
+    candidates: [{ uuid: "choice", firstname: "First", lastname: "Last", status: "PRESENT", upstreamOnly: true }],
+  };
   const dto = ShowVote.fromResponse(response);
-  assert.ok(dto.round instanceof Round);
-  assert.ok(dto.round.choices[0] instanceof Choice);
-  assert.notEqual(dto.round, response.round);
-  assert.notEqual(dto.round.choices, response.round.choices);
-  assert.equal(Object.hasOwn(dto.round, "upstreamOnly"), false);
-  assert.equal(Object.hasOwn(dto.round.choices[0], "upstreamOnly"), false);
-  dto.round.choices[0].firstname = "Changed";
-  assert.equal(response.round.choices[0].firstname, "First");
+  assert.ok(dto.rounds.currentRound instanceof RoundSummary);
+  assert.ok(dto.candidates[0] instanceof Choice);
+  assert.notEqual(dto.rounds, response.rounds);
+  assert.notEqual(dto.rounds.currentRound, response.rounds.currentRound);
+  assert.notEqual(dto.candidates, response.candidates);
+  assert.equal(Object.hasOwn(dto.rounds.currentRound, "upstreamOnly"), false);
+  assert.equal(Object.hasOwn(dto.candidates[0], "upstreamOnly"), false);
+  dto.candidates[0].firstname = "Changed";
+  assert.equal(response.candidates[0].firstname, "First");
 
   const participant = { ...choice, eliminatedRound: { uuid: "round", round: 1 }, reintroducedRound: { uuid: "round", round: 2 } };
   const mappedParticipant = ShowVoteChoice.fromResponse(participant);
@@ -51,9 +52,9 @@ test("nested DTOs are independent of service response objects", () => {
 
 test("constructors preserve absent and null fields and expose only serializable instance data", () => {
   const show = new ShowVote("Show", "Europe/Paris", "start", "end");
-  assert.equal(Object.hasOwn(show, "round"), false);
+  assert.equal(Object.hasOwn(show, "rounds"), false);
   assert.deepEqual(JSON.parse(JSON.stringify(show)), { name: "Show", timezone: "Europe/Paris", startDate: "start", endDate: "end" });
-  assert.equal(new ShowVote("Show", "Europe/Paris", "start", "end", null).round, null);
+  assert.equal(new ShowVote("Show", "Europe/Paris", "start", "end", { currentRound: null, nextRound: null }).rounds.currentRound, null);
   const participant = new Choice("choice", "First", "Last", "PRESENT", null);
   assert.equal(participant.bio, null);
   assert.equal(Object.hasOwn(participant, "desktopPicture"), false);

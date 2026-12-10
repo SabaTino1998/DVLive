@@ -50,7 +50,7 @@ as `X-Internal-Auth` to upstream requests in `DVLIVE_MODE=PROD` (default).
 `DVLIVE_API_TOKEN_<environment>` (DEV, STAG or PROD, selected by `DVLIVE_ENV`) is required in both modes and is always sent as `Authorization: Bearer <selected-api-token>`.
 With `DVLIVE_MODE=INT`, requests use the corresponding `int-` host and only
 `Authorization: Bearer <selected-api-token>`; ALB tokens are ignored. Clients send
-`apikey` and `Authorization: Bearer <app access_token>` for all six commands;
+`apikey` and `Authorization: Bearer <app access_token>` for all four commands;
 never send `bearer-token`. The catalog requires no JWT or server configuration.
 
 The Edge Function uses the SDK's `parseMode` to convert the query parameter
@@ -64,30 +64,17 @@ the original HTTP status. Errors use `{ "ok": false, "error": { "message", "code
 | mode | Method | Query parameters besides `mode` | JSON body | Response |
 | --- | --- | --- | --- | --- |
 | `getShowVoteChoice` | GET | `uuid` | — | Participant, status, images, rounds |
-| `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, and current round with participants |
+| `getShowVote` | GET | `uuid` | — | Show name, timezone, dates, round summaries, and candidates |
 | `getVoter` | GET | `showVoteUuid` | — | Voter, balance, fraud status |
 | `getVoterPointHistory` | GET | `showVoteUuid`, optional `type` (`additional` \| `purchase`), optional `page` | — | Credited point history (`additional`, `purchased`) |
-| `createVoter` | POST | `showVoteUuid` | Optional `email`, `phone` | Registration result |
-| `castVote` | POST | `showVoteUuid` | Required `votes`, optional fraud prevention fields | Voting result and remaining votes, when provided |
 
 `getShowVote` returns the show's IANA time zone identifier in `data.timezone`
 (for example, `Europe/Paris`).
-
-`votes` is a non-empty array of `{ "choiceUuid": "...", "nbVotes": 1 }`.
-The fraud prevention fields are `sessionToken`, `phoneFingerPrint`, `ip`, `userAgent`,
-and `uniqSubscriptionId`. The SDK validates the body, field types, enums, and vote values before the HTTP request; other constraints are checked by the upstream API.
-For POST requests, send `Content-Type: application/json`; query parameters do not belong in the body.
 
 ```sh
 curl 'http://127.0.0.1:54321/functions/v1/dvlive?mode=getShowVote&uuid=SHOW_UUID' \
   -H "Authorization: Bearer $SUPABASE_JWT" \
   -H "apikey: $SUPABASE_ANON_KEY"
-
-curl 'http://127.0.0.1:54321/functions/v1/dvlive?mode=castVote&showVoteUuid=SHOW_UUID' \
-  -H "Authorization: Bearer $SUPABASE_JWT" \
-  -H "apikey: $SUPABASE_ANON_KEY" \
-  -H 'Content-Type: application/json' \
-  --data '{"votes":[{"choiceUuid":"CHOICE_UUID","nbVotes":1}]}'
 ```
 
 ### Bravigo authentication
@@ -115,7 +102,7 @@ be HS256-signed with the matching secret. There is no `/auth/v1/user` fallback.
 All commands require the app JWT in `Authorization`. `dvlive/index.ts` verifies
 its signature and requires `app_role=app_user` and `absolute_reference`, accepting
 flat claims or `app_metadata`. The verified `absolute_reference` supplies
-`userRef`/`uniqRef`; `sub` is the internal profile UUID. Caller references cannot
+`userRef`; `sub` is the internal profile UUID. Caller references cannot
 override that identity. The SDK catalog describes SDK parameters; the adapter
 fills user identity. The auth proxy remains unchanged.
 
@@ -221,7 +208,7 @@ the Edge Function receives and serializes the resulting model.
 Current models keep existing field names and omit additional upstream properties.
 Malformed response fields are rejected before DTO conversion.
 The actual status code is preserved. HTTP errors retain their original status, with upstream payloads in `error.details`;
-request parameter or body validation errors become `400`, network or decoding errors become `502`, and timeouts become `504`.
+request parameter validation errors become `400`, network or decoding errors become `502`, and timeouts become `504`.
 The default timeout is 15 seconds; no automatic retries are performed.
 
 Package structure, interfaces, errors, and usage: [supabase/functions/_shared/dvlive-sdk/README.md](supabase/functions/_shared/dvlive-sdk/README.md).
@@ -247,7 +234,7 @@ The DV Live bearer token belongs in the server secret `DVLIVE_API_TOKEN_<environ
 Optional PROD ALB secrets are `DVLIVE_ALB_TOKEN_DEV`, `DVLIVE_ALB_TOKEN_STAG`, `DVLIVE_ALB_TOKEN_PROD` (selected by `DVLIVE_ENV`).
 `DVLIVE_API_TOKEN_DEV`, `DVLIVE_API_TOKEN_STAG` and `DVLIVE_API_TOKEN_PROD` in script config are used only by direct add-vote.
 
-Details, POST scripts, and available variables: [script/README.md](script/README.md).
+Smoke scripts and configuration: [script/README.md](script/README.md).
 SDK tests use mocked HTTP responses and run separately from the live smoke tests:
 
 ```sh

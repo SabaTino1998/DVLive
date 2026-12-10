@@ -1,5 +1,5 @@
 // Resolve the built package's public declarations, without SDK source aliases.
-import { ApiService, ApiModes, parseMode, type ApiResult, ApiResponse, ShowVote, MostVotedOutcome, type CastVoteInput, type CastVoteChoiceInput } from "@digitalvirgo/dvlive-api";
+import { ApiService, ApiModes, parseMode, type ApiResult, ApiResponse, ShowVote, MostVotedOutcome } from "@digitalvirgo/dvlive-api";
 
 function consumePackage(api: ApiService): Promise<ApiResponse<ShowVote>> {
   return api.getShowVote("show");
@@ -8,7 +8,7 @@ void consumePackage;
 
 async function consumeNomination(api: ApiService) {
   const result = await api.getShowVote("show");
-  const isNominated: boolean | undefined = result.data.round?.choices[0]?.isNominated;
+  const isNominated: boolean | undefined = result.data.candidates?.[0]?.isNominated;
   return isNominated;
 }
 void consumeNomination;
@@ -19,7 +19,7 @@ async function consumeTimezone(api: ApiService): Promise<string> {
 void consumeTimezone;
 
 async function consumeMostVotedOutcome(api: ApiService): Promise<MostVotedOutcome | undefined> {
-  return (await api.getShowVote("show")).data.round?.mostVotedOutcome;
+  return (await api.getShowVote("show")).data.rounds?.currentRound?.mostVotedOutcome;
 }
 void consumeMostVotedOutcome;
 
@@ -56,20 +56,8 @@ void invalidOperationResult;
 // @ts-expect-error Environment values are internal to the SDK, not a public enum or union.
 import type { ApiEnvironment } from "@digitalvirgo/dvlive-api";
 
-const vote: CastVoteChoiceInput = { choiceUuid: "choice", nbVotes: 1 };
-const voteInput: CastVoteInput = { showVoteUuid: "show", userRef: "voter", votes: [vote] };
-function consumeVotes(api: ApiService, body: unknown): Promise<ApiResponse<ApiResult>> {
-  void api.castVote(voteInput);
-  return api.castVote({ showVoteUuid: "show", userRef: "voter" }, body);
-}
-void consumeVotes;
-
 // @ts-expect-error Request classes are internal implementation details.
 import { GetShowVoteRequest } from "@digitalvirgo/dvlive-api";
-// @ts-expect-error Body decoders are internal implementation details.
-import { CastVoteBody } from "@digitalvirgo/dvlive-api";
-// @ts-expect-error Vote entry classes are internal; use plain CastVoteChoiceInput values.
-import { CastVoteChoiceRequest } from "@digitalvirgo/dvlive-api";
 
 import type { LogLevel } from "@digitalvirgo/dvlive-api";
 const logLevel: LogLevel = "DEBUG";

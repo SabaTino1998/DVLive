@@ -2,10 +2,8 @@
 export enum ApiModes {
   GetShowVoteChoice = "getShowVoteChoice",
   GetShowVote = "getShowVote",
-  CreateVoter = "createVoter",
   GetVoter = "getVoter",
   GetVoterPointHistory = "getVoterPointHistory",
-  CastVote = "castVote",
 }
 
 export interface ApiModeDefinition {
@@ -27,13 +25,8 @@ export const API_MODES: Readonly<Record<ApiModes, ApiModeDefinition>> = {
   },
   [ApiModes.GetShowVote]: {
     method: "GET", params: ["uuid"], body: [],
-    description: "Returns the show name, timezone, dates, and current round with its participants and mostVotedOutcome when provided.",
+    description: "Returns show details, current and next round summaries, and candidates.",
     response: "ShowVote",
-  },
-  [ApiModes.CreateVoter]: {
-    method: "POST", params: ["showVoteUuid"], body: ["email", "phone", "uniqRef"],
-    description: "Registers a voter and returns the operation result (status, code, message).",
-    response: "CreateVoterResult",
   },
   [ApiModes.GetVoter]: {
     method: "GET", params: ["showVoteUuid", "userRef"], body: [],
@@ -44,13 +37,6 @@ export const API_MODES: Readonly<Record<ApiModes, ApiModeDefinition>> = {
     method: "GET", params: ["showVoteUuid", "type", "page"], body: [],
     description: "Returns credited point history for the voter (newest first), optionally filtered by type and paginated.",
     response: "VoterPointHistory",
-  },
-  [ApiModes.CastVote]: {
-    method: "POST", params: ["showVoteUuid", "userRef"],
-    body: ["votes", "sessionToken", "phoneFingerPrint", "ip", "userAgent", "uniqSubscriptionId"],
-    requiredBody: ["votes"],
-    description: "Casts votes for participants in the current round and returns the operation result, including nbVoteRemaining when provided by the API.",
-    response: "CastVoteResult",
   },
 };
 
@@ -68,7 +54,7 @@ export type ModeParseResult =
 export function getModeCatalog(): ModeCatalog {
   return {
     name: "DVLive",
-    description: "Select a mode in the URL query. The params list contains required query parameters; body lists supported POST JSON fields and requiredBody lists mandatory body fields. Pass the DV Live token in the bearer-token header.",
+    description: "Select a mode in the URL query. The params list contains required query parameters. Pass the DV Live token in the bearer-token header.",
     modes: API_MODES,
   };
 }
