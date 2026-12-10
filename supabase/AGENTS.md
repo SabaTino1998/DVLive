@@ -63,17 +63,18 @@ PROD upstream requests do not use Bearer authentication.
 Never forward caller authentication to the upstream or log the ALB token.
 
 Supabase gateway authentication is separate from DV Live authentication.
-`verify_jwt` is false for both functions. All five commands require an app JWT
+`verify_jwt` is false for both functions. All four Edge modes require an app JWT
 in `Authorization`, verified with Bravigo's key selection and djwt@3.0.2.
 Keep `_shared/verify-app-jwt.ts` identical to Bravigo. It verifies HS256 tokens
 using APP_JWT_SECRET or SUPABASE_JWT_SECRET and requires a signing secret.
 It does not call GoTrue `/auth/v1/user` when both variables are absent.
 GoTrue tokens must use HS256 with the matching secret to pass this verifier.
 Require `app_role=app_user` and a nonempty `absolute_reference`, flat or in
-`app_metadata`. Use verified `absolute_reference` for voter `userRef`/`uniqRef`;
-`sub` is the profile UUID. Caller references cannot override identity.
-Missing/invalid JWT returns `AUTH_REQUIRED` (401); invalid app claims return
-`FORBIDDEN` (403). The catalog requires no JWT or configuration.
+`app_metadata`. Use verified `absolute_reference` for voter `userRef` on
+`getVoter` and `getVoterPointHistory`; `sub` is the profile UUID. Caller
+references cannot override identity. Missing/invalid JWT returns
+`AUTH_REQUIRED` (401); invalid app claims return `FORBIDDEN` (403). The catalog
+requires no JWT or configuration.
 
 ## SDK logging
 
@@ -134,17 +135,18 @@ Use `parseMode`, `ApiModes`, and `API_MODES` from the SDK. The enum is named
 catalog or duplicate its required-field definitions in the function.
 
 After handling OPTIONS, parse `mode` first. A missing, empty, or unrecognized
-mode returns the SDK catalog with HTTP 200 before reading the body, requiring an
-app JWT, or constructing `ApiService`. This also applies to POST requests.
+mode returns the SDK catalog with HTTP 200 before requiring an app JWT or
+constructing `ApiService`.
 
 For a recognized mode, check the HTTP method against the SDK definition. Return
-405 with an `Allow` header on mismatch. POST requests require
-`Content-Type: application/json` (optional parameters such as charset are allowed):
-return 415 for an unsupported content type and 400 for malformed JSON.
+405 with an `Allow` header on mismatch. The supported Edge modes are GET-only
+(`getShowVote`, `getShowVoteChoice`, `getVoter`, `getVoterPointHistory`). Do not
+reintroduce `createVoter` or `castVote` in the Edge Function or SDK catalog.
 
-Read URL values into explicit variables such as `uuid`, `showVoteUuid`, and
-`userRef`. Keep path parameters in the query of the public Edge endpoint; do not
-merge them into the upstream JSON body or create a generic parameter map.
+Read URL values into explicit variables such as `uuid`, `showVoteUuid`, `userRef`,
+`type`, and `page`. Keep path parameters in the query of the public Edge
+endpoint; do not merge them into an upstream JSON body or create a generic
+parameter map. Do not enrich `getShowVoteChoice` with extra voter or show calls.
 
 ## Calling the SDK
 
@@ -157,43 +159,30 @@ api.getShowVote(uuid);
 api.getShowVoteChoice(uuid);
 api.getVoter({ showVoteUuid, userRef });
 api.getVoterPointHistory({ showVoteUuid, userRef, type, page });
-api.createVoter({ showVoteUuid }, body);
-api.castVote({ showVoteUuid, userRef }, body);
 ```
 
-For HTTP POST input, keep parsed JSON typed as `unknown` and pass it as the
-second argument. For createVoter only, inject verified absolute_reference as uniqRef into object
-bodies; leave non-object bodies to SDK validation. These overloads validate raw data inside the SDK; do not cast
-it to a typed input, spread it into route values, or duplicate body validation
-in the function. Keep the service call inside the handler's error boundary and
-await it; invalid input rejects with `ApiValidationError`.
-
-Other TypeScript consumers can pass one flat typed input instead, for example
-`api.castVote({ showVoteUuid, userRef, votes: [{ choiceUuid, nbVotes: 1 }] })`.
 Input interfaces and field types are public type-only exports. Models, errors,
 mode parsing, and catalog utilities remain in the same package entrypoint;
-do not add a separate `/edge` entrypoint.
-
-The SDK selects known body fields explicitly and ignores extra JSON properties,
-including extra fields in individual votes. Route values passed separately
-cannot be overridden by body properties. Do not reintroduce generic key-registry
-validation in the function. SDK requests are frozen internally; caller inputs
-are copied as needed and are not mutated.
+do not add a separate `/edge` entrypoint. Keep the service call inside the
+handler's error boundary and await it; invalid input rejects with
+`ApiValidationError`.
 
 ## Results, models, and errors
 
 Keep `callApi` typed as `Promise<ApiResponse<ApiResult>>`. `ApiResult` is the SDK
-union of the five possible operation models. Individual SDK methods keep their
+union of the four read operation models. Individual SDK methods keep their
 specific model types; do not introduce an unconstrained caller-selected generic.
 
 The SDK follows `Response.decode()` -> `Model.fromResponse()` -> `ApiResponse`.
 Response classes validate upstream JSON. Public model classes own field naming
 and transformations through constructors and static `fromResponse()` factories.
 There is no separate converters directory. `ApiResponse` only wraps `data`,
-`status`, and `headers`; it has no `fromResponse()` method.
+`status`, and `headers`; it has no `fromResponse()` method. `ShowVote` exposes
+`rounds.currentRound` / `rounds.nextRound` and `candidates`; do not restore a
+single embedded `round.choices` shape.
 
 Return `json({ ok: true, data: result.data }, result.status)`. Preserve actual
-upstream success status, including POST 200 instead of 201. Errors use
+upstream success status. Errors use
 `{ ok: false, error: { message, code, details } }`. Keep SDK models unchanged.
 
 Import error classes from the package root:

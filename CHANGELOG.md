@@ -5,6 +5,18 @@ All notable changes to this DVLive integration kit are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-10
+
+### Added
+
+- `getShowVote` now returns round summaries under `data.rounds.currentRound` and `data.rounds.nextRound`, plus a top-level `data.candidates` list. Each summary includes `currentRound`, `startDay`, `endDay`, `name`, `mostVotedOutcome`, `isPaused`, and `openingVoteStartDate`. The Expo show screen and smoke checks follow the new shape.
+
+### Changed
+
+- **Breaking API change.** `createVoter` and `castVote` are removed from the Edge Function catalog, SDK `ApiModes` / `ApiService`, create/cast request and response types, and the matching smoke scripts. The kit surface is read-oriented: `getShowVote`, `getShowVoteChoice`, `getVoter`, and `getVoterPointHistory`. Direct runner `add-vote` remains available outside the Edge Function.
+- **Breaking response change.** `getShowVote` no longer exposes a single `data.round` with embedded `choices`. Consumers must use `data.rounds` and `data.candidates`.
+- **Breaking behavior change.** The Edge Function no longer enriches `getShowVoteChoice` with voter `balance` / `remainingPoints` or show round data from extra upstream calls. The mode returns the participant payload only.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added
